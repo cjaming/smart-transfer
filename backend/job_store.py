@@ -226,6 +226,8 @@ def list_jobs(limit: int = 50) -> list[dict]:
                 "elapsed": j.get("elapsed"),
                 "file_size": j.get("file_size"),
                 "error": j.get("error"),
+                "pdf_pipeline": j.get("pdf_pipeline"),
+                "pdf_fallback_reason": j.get("pdf_fallback_reason"),
                 "has_output": bool(
                     j.get("out_path") and Path(j["out_path"]).exists()
                 ),

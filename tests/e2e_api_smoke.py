@@ -70,7 +70,17 @@ def main() -> int:
         assert health.get("status") == "ok"
         assert health.get("pdf_translator") == "babeldoc", health.get("pdf_translator")
         assert health.get("hy_mt_status") == "ok", health.get("hy_mt_status")
-        print("PASS health")
+        runtime = health.get("babeldoc_runtime") or {}
+        assert isinstance(runtime, dict), "babeldoc_runtime missing"
+        for key in (
+            "ready",
+            "python_exists",
+            "pdf2zh_import_ok",
+            "tiktoken_mode",
+            "cache_ttl_sec",
+        ):
+            assert key in runtime, f"babeldoc_runtime missing {key}"
+        print("PASS health (incl. babeldoc_runtime)")
     except Exception as exc:
         print("FAIL health:", exc)
         failed += 1
@@ -107,18 +117,25 @@ def main() -> int:
         job_id = data["job_id"]
         t0 = time.time()
         last = None
+        job = None
         while time.time() - t0 < 300:
             st, job = http_json("GET", f"{BASE}/api/translate/file/status/{job_id}")
             if job != last:
                 print(
                     f"  status={job.get('status')} progress={job.get('progress')} "
-                    f"error={job.get('error')}"
+                    f"pipeline={job.get('pdf_pipeline')} error={job.get('error')}"
                 )
                 last = job
             if job.get("status") in {"done", "error", "cancelled"}:
                 break
             time.sleep(2)
+        assert job is not None
         assert job.get("status") == "done", job
+        # FR-06：成功路径应可观测管线（babeldoc；若环境异常回退则为 simple_fallback）
+        pipeline = job.get("pdf_pipeline")
+        assert pipeline in {"babeldoc", "simple_fallback"}, f"pdf_pipeline={pipeline}"
+        if pipeline != "babeldoc":
+            print(f"WARN pdf_pipeline={pipeline} reason={job.get('pdf_fallback_reason')}")
         st, blob = http_json(
             "GET",
             f"{BASE}/api/translate/file/download/{job_id}",
@@ -129,13 +146,40 @@ def main() -> int:
         assert len(blob) > 1000
         out = OUT_DIR / "e2e_api_babeldoc.pdf"
         out.write_bytes(blob)
-        print(f"PASS pdf download -> {out} ({len(blob)} bytes)")
+        print(f"PASS pdf download -> {out} ({len(blob)} bytes) pipeline={pipeline}")
+        # AC-01 证据钩子（有 PyMuPDF 时生成预览）
+        try:
+            import subprocess
+
+            preview = OUT_DIR / "preview_e2e"
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(REPO / "scripts" / "ac01_layout_evidence.py"),
+                    "--input",
+                    str(SAMPLE_PDF),
+                    "--babeldoc",
+                    str(out),
+                    "--out-dir",
+                    str(preview),
+                ],
+                check=False,
+                timeout=60,
+            )
+        except Exception as hook_exc:  # noqa: BLE001
+            print("WARN ac01 hook:", hook_exc)
     except Exception as exc:
         print("FAIL pdf:", exc)
         failed += 1
 
     print("\n=== summary ===")
     print("FAILED" if failed else "ALL PASSED", f"({failed} failures)")
+    if failed == 0:
+        print("Note: full AC-01 layout verdict still needs manual preview checklist.")
+    print(
+        "CI without HY-MT: run `python -m unittest tests.test_p1_babeldoc_pipeline` "
+        "instead of this e2e script."
+    )
     return failed
 
 

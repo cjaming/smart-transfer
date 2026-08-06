@@ -52,6 +52,22 @@ def _babeldoc_fallback_enabled() -> bool:
     }
 
 
+def _emit_pipeline(progress_cb, pipeline: str, reason: str | None = None) -> None:
+    """经 progress meta 上报 pdf_pipeline / pdf_fallback_reason（FR-06）。"""
+    if not progress_cb:
+        return
+    meta: dict = {"pdf_pipeline": pipeline, "keep_progress": True}
+    if reason:
+        meta["pdf_fallback_reason"] = str(reason)[:500]
+    try:
+        progress_cb(-1, meta)
+    except TypeError:
+        pass
+    except Exception:  # noqa: BLE001
+        pass
+    logger.info("pdf_pipeline=%s%s", pipeline, f" reason={reason[:200]}" if reason else "")
+
+
 # ══════════════════════════════════════════════════════════
 #  PDF
 # ══════════════════════════════════════════════════════════
@@ -150,6 +166,7 @@ def process_pdf_routed(src_path: str, out_path: str, src_lang: str, tgt_lang: st
     """按 PDF_TRANSLATOR 选择 BabelDOC 或 simple；BabelDOC 失败时可回退。"""
     mode = _pdf_translator_mode()
     if mode == "simple":
+        _emit_pipeline(progress_cb, "simple")
         process_pdf_simple(
             src_path, out_path, src_lang, tgt_lang, translate_fn, progress_cb, cancel_check,
         )
@@ -160,16 +177,20 @@ def process_pdf_routed(src_path: str, out_path: str, src_lang: str, tgt_lang: st
             process_pdf_babeldoc(
                 src_path, out_path, src_lang, tgt_lang, translate_fn, progress_cb, cancel_check,
             )
+            _emit_pipeline(progress_cb, "babeldoc")
         except JobCancelled:
+            logger.info("pdf_cancel_no_fallback")
             raise
         except Exception as exc:
             if not _babeldoc_fallback_enabled():
                 raise
+            reason = str(exc)[:500]
             logger.warning(
-                "BabelDOC PDF 翻译失败，回退 simple: %s",
-                exc,
+                "babeldoc_fallback_to_simple reason=%s",
+                reason,
                 exc_info=True,
             )
+            _emit_pipeline(progress_cb, "simple_fallback", reason=reason)
             if progress_cb:
                 from timing_util import call_progress
                 call_progress(progress_cb, 5, stage="parse_document")
