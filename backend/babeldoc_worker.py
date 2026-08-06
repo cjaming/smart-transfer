@@ -64,13 +64,19 @@ def _patch_approx_tiktoken() -> None:
 
 
 def _map_lang(code: str, *, is_source: bool) -> str:
-    """Map product language codes to BabelDOC / pdf2zh codes."""
+    """Map product language codes to BabelDOC / pdf2zh codes.
+
+    OQ-01：未知语言码显式失败，避免乱码文件标成功（FR-10）。
+    ``auto`` 源语保持「当 en」并打日志。
+    """
     c = (code or "").strip()
     mapping = {
         "zh": "zh-CN",
         "cht": "zh-TW",
-        "zh-TW": "zh-TW",
-        "zh-CN": "zh-CN",
+        "zh-tw": "zh-TW",
+        "zh-cn": "zh-CN",
+        "zh-hans": "zh-CN",
+        "zh-hant": "zh-TW",
         "en": "en",
         "ja": "ja",
         "jp": "ja",
@@ -85,23 +91,43 @@ def _map_lang(code: str, *, is_source: bool) -> str:
         "ar": "ar",
     }
     if c.lower() == "auto":
+        mapped = "en" if is_source else "zh-CN"
+        _emit({
+            "type": "log",
+            "message": f"lang auto mapped to {mapped} (is_source={is_source})",
+        })
+        return mapped
+    if not c:
         return "en" if is_source else "zh-CN"
-    return mapping.get(c, mapping.get(c.lower(), c or ("en" if is_source else "zh-CN")))
+    mapped = mapping.get(c.lower())
+    if mapped:
+        return mapped
+    role = "source" if is_source else "target"
+    raise ValueError(
+        f"unsupported language code for BabelDOC ({role}): {code!r}"
+    )
 
 
-def _warmup() -> None:
-    """一次性预热：tiktoken patch、layout/prompt fix、DocLayout 模型缓存。"""
+def _warmup() -> str:
+    """一次性预热：tiktoken patch、layout/prompt fix、DocLayout 模型缓存。
+
+    返回 tiktoken_mode: real | approximate。
+    """
     global _WARMED
     if _WARMED:
-        return
+        return "real" if _has_real_tiktoken() else "approximate"
 
     os.environ.setdefault(
         "TIKTOKEN_CACHE_DIR",
         str(Path.home() / ".cache" / "babeldoc" / "tiktoken"),
     )
-    if not _has_real_tiktoken():
+    if _has_real_tiktoken():
+        tiktoken_mode = "real"
+    else:
         _patch_approx_tiktoken()
+        tiktoken_mode = "approximate"
         _emit({"type": "log", "message": "using approximate tiktoken (no debug boxes)"})
+    _emit({"type": "tiktoken", "mode": tiktoken_mode, "tiktoken_mode": tiktoken_mode})
 
     from babeldoc_layout_fix import install_layout_fixes
     from babeldoc_translate_prompt import FORCE_ZH_SYSTEM_PROMPT
@@ -127,6 +153,7 @@ def _warmup() -> None:
     # 供 _run 写入 Settings；warmup 时先确保常量可导入
     _ = FORCE_ZH_SYSTEM_PROMPT
     _WARMED = True
+    return tiktoken_mode
 
 
 async def _run(cfg: dict) -> None:
@@ -392,8 +419,8 @@ async def _run(cfg: dict) -> None:
 def _serve() -> None:
     """常驻循环：预热后等待 stdin 任务。"""
     try:
-        _warmup()
-        _emit({"type": "ready"})
+        tiktoken_mode = _warmup()
+        _emit({"type": "ready", "tiktoken_mode": tiktoken_mode})
     except Exception as exc:  # noqa: BLE001
         _emit({"type": "error", "message": f"warmup failed: {exc}",
                "trace": traceback.format_exc()[-1500:]})
