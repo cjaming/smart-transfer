@@ -296,6 +296,201 @@ class TestOfficeHandlersUntouched(unittest.TestCase):
         self.assertIs(HANDLERS["pptx"], process_pptx)
         self.assertIs(HANDLERS["pdf"], process_pdf_routed)
 
+    def test_office_handlers_offline_nonempty(self):
+        """无 HY-MT：mock translate_fn 验证 Office 产出非空（AC-06 离线回归）。"""
+        from docx import Document
+        from openpyxl import Workbook
+        from pptx import Presentation
+
+        from file_handler import process_docx, process_xlsx, process_pptx
+
+        def tr(texts, src, tgt, **_kw):
+            if isinstance(texts, str):
+                return f"[{tgt}]{texts}"
+            return [f"[{tgt}]{t}" for t in texts]
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            doc = Document()
+            doc.add_paragraph("Hello office regression")
+            doc.save(root / "a.docx")
+            process_docx(str(root / "a.docx"), str(root / "a_out.docx"), "en", "zh", tr)
+            self.assertGreater((root / "a_out.docx").stat().st_size, 100)
+
+            wb = Workbook()
+            wb.active["A1"] = "Hello"
+            wb.save(root / "a.xlsx")
+            process_xlsx(str(root / "a.xlsx"), str(root / "a_out.xlsx"), "en", "zh", tr)
+            self.assertGreater((root / "a_out.xlsx").stat().st_size, 100)
+
+            prs = Presentation()
+            slide = prs.slides.add_slide(prs.slide_layouts[1])
+            slide.shapes.title.text = "Hello"
+            prs.save(root / "a.pptx")
+            process_pptx(str(root / "a.pptx"), str(root / "a_out.pptx"), "en", "zh", tr)
+            self.assertGreater((root / "a_out.pptx").stat().st_size, 100)
+
+
+class TestDefaultBabeldocPythonPath(unittest.TestCase):
+    """无 venv 时 health 应报告平台原生路径，避免 Linux 误报 Scripts/python.exe。"""
+
+    def test_missing_venv_prefers_platform_path(self):
+        from babeldoc_pdf import _default_babeldoc_python
+
+        with mock.patch.dict(os.environ, {"BABELDOC_PYTHON": ""}, clear=False):
+            path = _default_babeldoc_python()
+        if os.name == "nt":
+            self.assertIn("Scripts", path.replace("\\", "/"))
+        else:
+            self.assertIn("/bin/python", path.replace("\\", "/"))
+            self.assertNotIn("Scripts", path)
+
+
+class TestCancelSlotAndDownload(unittest.TestCase):
+    """AC-05 — 取消 → cancelled，槽位释放，下载不冒充成功。"""
+
+    def test_cancel_releases_slot_and_rejects_download(self):
+        import time
+
+        import app as app_mod
+        import job_store
+        from file_handler import JobCancelled
+
+        jid = "test-cancel-slot-001"
+        self.assertTrue(app_mod._acquire_slot())
+        count_held = app_mod._get_concurrent_count()
+
+        with tempfile.TemporaryDirectory() as td:
+            upload = Path(td) / "in.pdf"
+            out = Path(td) / "out.pdf"
+            upload.write_bytes(b"%PDF-1.4 stub")
+            # 半截输出：取消后不得可下载成功
+            out.write_bytes(b"%PDF-1.4 partial")
+
+            job_store.set_job(
+                jid,
+                {
+                    "job_id": jid,
+                    "status": "translating",
+                    "progress": 20,
+                    "cancelled": False,
+                    "error": None,
+                    "upload_path": str(upload),
+                    "out_path": str(out),
+                    "orig_name": "in.pdf",
+                    "out_name": "in_translated.pdf",
+                    "timing_extras": {},
+                    "started_at": time.time(),
+                },
+                persist=False,
+            )
+
+            def slow_translate(**kwargs):
+                cancel_check = kwargs.get("cancel_check")
+                for _ in range(200):
+                    if cancel_check and cancel_check():
+                        raise JobCancelled("任务已取消")
+                    time.sleep(0.02)
+                raise AssertionError("expected cancel")
+
+            try:
+                with mock.patch.object(app_mod, "translate_file", side_effect=slow_translate):
+                    t = threading.Thread(
+                        target=app_mod._run_file_translation,
+                        args=(jid, str(upload), str(out), "en", "zh", False),
+                        daemon=True,
+                    )
+                    t.start()
+                    time.sleep(0.05)
+                    client = app_mod.app.test_client()
+                    creq = client.post(f"/api/translate/file/cancel/{jid}")
+                    self.assertEqual(creq.status_code, 200)
+                    cbody = creq.get_json()
+                    # 取消请求受理；不得声称翻译已成功 done
+                    self.assertNotEqual(cbody.get("status"), "done")
+                    self.assertIn("取消", cbody.get("message") or "")
+                    t.join(timeout=5)
+                    self.assertFalse(t.is_alive())
+
+                job = job_store.get_job(jid)
+                self.assertIsNotNone(job)
+                self.assertEqual(job.get("status"), "cancelled")
+                self.assertNotEqual(job.get("status"), "done")
+
+                # 槽位已释放
+                self.assertEqual(
+                    app_mod._get_concurrent_count(),
+                    count_held - 1,
+                )
+
+                # 下载拒绝
+                dresp = client.get(f"/api/translate/file/download/{jid}")
+                self.assertEqual(dresp.status_code, 400)
+                self.assertIn("尚未", (dresp.get_json() or {}).get("error", ""))
+            finally:
+                with job_store._lock:
+                    job_store._jobs.pop(jid, None)
+                # 防御：若测试中途失败，勿泄漏槽位
+                while app_mod._get_concurrent_count() > 0:
+                    try:
+                        app_mod._release_slot()
+                    except Exception:
+                        break
+
+    def test_error_status_rejects_download(self):
+        """AC-04 配套：error 任务不可下载空壳。"""
+        import app as app_mod
+        import job_store
+
+        jid = "test-error-nodl-001"
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "ghost.pdf"
+            out.write_bytes(b"%PDF empty shell")
+            job_store.set_job(
+                jid,
+                {
+                    "job_id": jid,
+                    "status": "error",
+                    "progress": 0,
+                    "error": "BabelDOC unavailable",
+                    "out_path": str(out),
+                    "out_name": "ghost.pdf",
+                    "orig_name": "ghost.pdf",
+                },
+                persist=False,
+            )
+            try:
+                client = app_mod.app.test_client()
+                resp = client.get(f"/api/translate/file/download/{jid}")
+                self.assertEqual(resp.status_code, 400)
+            finally:
+                with job_store._lock:
+                    job_store._jobs.pop(jid, None)
+
+
+class TestRequireRealTiktoken(unittest.TestCase):
+    """AC-08 / FR-14 — REQUIRE_REAL_TIKTOKEN 时 approximate 不得 ready。"""
+
+    def test_require_real_blocks_approximate(self):
+        from babeldoc_pdf import probe_babeldoc_runtime
+
+        fake_py = sys.executable
+        with mock.patch.dict(
+            os.environ,
+            {"BABELDOC_REQUIRE_REAL_TIKTOKEN": "1", "BABELDOC_PYTHON": fake_py},
+            clear=False,
+        ), mock.patch("babeldoc_pdf._READY_CACHE", None), mock.patch(
+            "babeldoc_pdf._READY_CACHE_AT", 0.0
+        ), mock.patch(
+            "babeldoc_pdf._tiktoken_mode_from_cache", return_value="approximate"
+        ), mock.patch(
+            "babeldoc_pdf._LAST_TIKTOKEN_MODE", "approximate"
+        ), mock.patch("subprocess.run") as run:
+            run.return_value = mock.Mock(returncode=0, stdout="", stderr="")
+            result = probe_babeldoc_runtime(force=True)
+        self.assertFalse(result["ready"])
+        self.assertEqual(result["tiktoken_mode"], "approximate")
+
 
 if __name__ == "__main__":
     unittest.main()

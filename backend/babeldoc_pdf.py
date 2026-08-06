@@ -39,15 +39,21 @@ _daemon_stderr = None
 
 
 def _default_babeldoc_python() -> str:
-    candidates = [
-        os.environ.get("BABELDOC_PYTHON", "").strip(),
-        str(REPO_DIR / "p0_babeldoc_verify" / ".venv" / "Scripts" / "python.exe"),
-        str(REPO_DIR / "p0_babeldoc_verify" / ".venv" / "bin" / "python"),
-    ]
-    for c in candidates:
+    """解析 BabelDOC 解释器路径。
+
+    优先 BABELDOC_PYTHON；否则在仓库 venv 的 Windows/Linux 路径中选存在者。
+    均不存在时回退到**当前平台**默认路径（便于 health/日志可读），避免 Linux
+    上报不存在的 ``Scripts/python.exe``。
+    """
+    env = (os.environ.get("BABELDOC_PYTHON") or "").strip()
+    win = str(REPO_DIR / "p0_babeldoc_verify" / ".venv" / "Scripts" / "python.exe")
+    nix = str(REPO_DIR / "p0_babeldoc_verify" / ".venv" / "bin" / "python")
+    # 平台原生路径优先，减少跨平台误报
+    defaults = [win, nix] if os.name == "nt" else [nix, win]
+    for c in [env, *defaults]:
         if c and Path(c).exists():
             return c
-    return candidates[1]
+    return defaults[0]
 
 
 def _resolve_hy_mt() -> tuple[str, str, str, str]:
