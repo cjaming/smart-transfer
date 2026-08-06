@@ -207,10 +207,166 @@ def _write_cfg(cfg: dict, work_dir: Path) -> str:
 
 # 最近一次任务的阶段耗时（供 /api/health 或调试查看）
 _LAST_TIMING: dict = {}
+_LAST_DAEMON_ERROR: str | None = None
+_LAST_TIKTOKEN_MODE: str | None = None
+
+# health 探针缓存
+_READY_CACHE: dict | None = None
+_READY_CACHE_AT: float = 0.0
+
+_TIKTOKEN_URL = "https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken"
+_TIKTOKEN_EXPECTED_SHA256 = (
+    "446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d"
+)
 
 
 def get_last_timing() -> dict:
     return dict(_LAST_TIMING)
+
+
+def _tiktoken_mode_from_cache() -> str:
+    """与 worker._has_real_tiktoken 同规则：real | approximate。"""
+    import hashlib
+
+    key = hashlib.sha1(_TIKTOKEN_URL.encode()).hexdigest()
+    cache = Path.home() / ".cache" / "babeldoc" / "tiktoken" / key
+    if not cache.exists():
+        return "approximate"
+    try:
+        digest = hashlib.sha256(cache.read_bytes()).hexdigest()
+    except OSError:
+        return "approximate"
+    return "real" if digest == _TIKTOKEN_EXPECTED_SHA256 else "approximate"
+
+
+def _ready_cache_ttl() -> float:
+    try:
+        return float(os.environ.get("BABELDOC_READY_CACHE_SEC", "30"))
+    except ValueError:
+        return 30.0
+
+
+def _require_real_tiktoken() -> bool:
+    return os.environ.get("BABELDOC_REQUIRE_REAL_TIKTOKEN", "0").strip().lower() in {
+        "1", "true", "yes", "on",
+    }
+
+
+def _job_timeout_sec() -> float | None:
+    """BABELDOC_JOB_TIMEOUT 墙钟超时（秒）；≤0 表示不限。"""
+    raw = (os.environ.get("BABELDOC_JOB_TIMEOUT") or "600").strip()
+    try:
+        sec = float(raw)
+    except ValueError:
+        return 600.0
+    if sec <= 0:
+        return None
+    return sec
+
+
+def daemon_alive() -> bool:
+    proc = _daemon_proc
+    return proc is not None and proc.poll() is None
+
+
+def probe_babeldoc_runtime(*, force: bool = False) -> dict:
+    """轻量就绪探测（FR-08 / FR-14）。结果按 BABELDOC_READY_CACHE_SEC 缓存。"""
+    global _READY_CACHE, _READY_CACHE_AT
+
+    now = time.time()
+    ttl = _ready_cache_ttl()
+    if (
+        not force
+        and _READY_CACHE is not None
+        and (now - _READY_CACHE_AT) < ttl
+    ):
+        cached = dict(_READY_CACHE)
+        cached["daemon_alive"] = daemon_alive()
+        cached["cache_hit"] = True
+        return cached
+
+    result: dict = {
+        "ready": False,
+        "python": None,
+        "python_exists": False,
+        "pdf2zh_import_ok": False,
+        "tiktoken_mode": None,
+        "daemon_alive": daemon_alive(),
+        "last_error": None,
+        "checked_at": now,
+        "cache_ttl_sec": ttl,
+        "cache_hit": False,
+    }
+
+    try:
+        py = _default_babeldoc_python()
+    except Exception as exc:  # noqa: BLE001
+        result["last_error"] = str(exc)[:300]
+        _READY_CACHE = dict(result)
+        _READY_CACHE_AT = now
+        return result
+
+    result["python"] = py
+    result["python_exists"] = bool(py and Path(py).exists())
+    if not result["python_exists"]:
+        result["last_error"] = f"python not found: {py}"
+        _READY_CACHE = dict(result)
+        _READY_CACHE_AT = now
+        return result
+
+    # import 探测（≤5s）
+    try:
+        proc = subprocess.run(
+            [py, "-c", "import pdf2zh_next"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            cwd=str(BACKEND_DIR),
+        )
+        result["pdf2zh_import_ok"] = proc.returncode == 0
+        if proc.returncode != 0:
+            err = (proc.stderr or proc.stdout or "import failed")[-300:]
+            result["last_error"] = err
+    except subprocess.TimeoutExpired:
+        result["pdf2zh_import_ok"] = False
+        result["last_error"] = "pdf2zh_next import timeout"
+    except Exception as exc:  # noqa: BLE001
+        result["pdf2zh_import_ok"] = False
+        result["last_error"] = str(exc)[:300]
+
+    tiktoken_mode = _LAST_TIKTOKEN_MODE or _tiktoken_mode_from_cache()
+    result["tiktoken_mode"] = tiktoken_mode
+    if tiktoken_mode == "approximate":
+        logger.warning("tiktoken_mode=approximate")
+
+    ready = bool(result["python_exists"] and result["pdf2zh_import_ok"])
+    if _require_real_tiktoken() and tiktoken_mode != "real":
+        ready = False
+        if not result["last_error"]:
+            result["last_error"] = "real tiktoken required but mode=approximate"
+    result["ready"] = ready
+
+    if _LAST_DAEMON_ERROR:
+        result["last_daemon_error"] = _LAST_DAEMON_ERROR[:300]
+    timing = get_last_timing()
+    if timing:
+        result["last_timing_elapsed"] = timing.get("elapsed")
+
+    _READY_CACHE = dict(result)
+    _READY_CACHE_AT = now
+    return result
+
+
+def _emit_meta(progress_cb, **fields) -> None:
+    if not progress_cb or not fields:
+        return
+    meta = {**fields, "keep_progress": True}
+    try:
+        progress_cb(-1, meta)
+    except TypeError:
+        pass
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _handle_events(
@@ -219,21 +375,32 @@ def _handle_events(
     progress_cb,
     cancel_check,
     until_done: bool,
+    deadline: float | None = None,
 ) -> str | None:
     """Read stdout NDJSON until done/error/process exit. Returns error message or None."""
     from file_handler import JobCancelled
 
-    global _LAST_TIMING
+    global _LAST_TIMING, _LAST_TIKTOKEN_MODE
     err_msg = None
     assert proc.stdout is not None
     while True:
         if cancel_check and cancel_check():
+            logger.info("babeldoc_cancel_kill pid=%s", getattr(proc, "pid", None))
             proc.kill()
             try:
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 pass
             raise JobCancelled("任务已取消")
+
+        if deadline is not None and time.time() >= deadline:
+            logger.warning("babeldoc_timeout pid=%s", getattr(proc, "pid", None))
+            proc.kill()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+            raise TimeoutError("BabelDOC job exceeded BABELDOC_JOB_TIMEOUT")
 
         line = proc.stdout.readline()
         if not line:
@@ -283,16 +450,18 @@ def _handle_events(
             from timing_util import enrich_timing
 
             stages = event.get("stages") or {}
+            mono = event.get("mono")
             _LAST_TIMING = enrich_timing({
                 "elapsed": event.get("elapsed"),
                 "stages": stages,
                 "fast": event.get("fast"),
-                "mono": event.get("mono"),
+                "mono": mono,
                 "current_stage": None,
             })
             if event.get("elapsed") is not None:
                 logger.info(
-                    "babeldoc done: elapsed=%ss fast=%s stages=%s",
+                    "babeldoc_done mono=%s elapsed=%ss fast=%s stages=%s",
+                    mono,
                     event.get("elapsed"),
                     event.get("fast"),
                     stages,
@@ -305,8 +474,25 @@ def _handle_events(
                 return None
         elif etype == "ready":
             logger.info("BabelDOC persistent worker ready")
+            if event.get("tiktoken_mode"):
+                _LAST_TIKTOKEN_MODE = event["tiktoken_mode"]
+                _emit_meta(progress_cb, babeldoc_tiktoken_mode=event["tiktoken_mode"])
+        elif etype == "tiktoken":
+            mode = event.get("mode") or event.get("tiktoken_mode")
+            if mode:
+                _LAST_TIKTOKEN_MODE = mode
+                if mode == "approximate":
+                    logger.warning("tiktoken_mode=approximate")
+                else:
+                    logger.info("tiktoken_mode=%s", mode)
+                _emit_meta(progress_cb, babeldoc_tiktoken_mode=mode)
         elif etype == "log":
-            logger.info("babeldoc: %s", event.get("message"))
+            msg = event.get("message") or ""
+            logger.info("babeldoc: %s", msg)
+            # 兼容旧 worker：从 log 推断 approximate
+            if "approximate tiktoken" in msg.lower():
+                _LAST_TIKTOKEN_MODE = "approximate"
+                _emit_meta(progress_cb, babeldoc_tiktoken_mode="approximate")
 
         if until_done and etype in {"done", "error"}:
             break
@@ -341,7 +527,7 @@ def _stop_daemon_unlocked() -> None:
 
 
 def _ensure_daemon(py: str) -> subprocess.Popen:
-    global _daemon_proc, _daemon_stderr
+    global _daemon_proc, _daemon_stderr, _LAST_TIKTOKEN_MODE, _LAST_DAEMON_ERROR
     if _daemon_proc is not None and _daemon_proc.poll() is None:
         return _daemon_proc
 
@@ -365,7 +551,8 @@ def _ensure_daemon(py: str) -> subprocess.Popen:
     deadline = time.time() + 180
     while time.time() < deadline:
         if proc.poll() is not None:
-            raise RuntimeError("BabelDOC daemon exited during warmup")
+            _LAST_DAEMON_ERROR = "BabelDOC daemon exited during warmup"
+            raise RuntimeError(_LAST_DAEMON_ERROR)
         line = proc.stdout.readline()
         if not line:
             time.sleep(0.05)
@@ -376,14 +563,25 @@ def _ensure_daemon(py: str) -> subprocess.Popen:
             continue
         if event.get("type") == "ready":
             _daemon_proc = proc
+            mode = event.get("tiktoken_mode")
+            if mode:
+                _LAST_TIKTOKEN_MODE = mode
             logger.info("Started BabelDOC persistent worker pid=%s", proc.pid)
             return proc
         if event.get("type") == "error":
-            raise RuntimeError(event.get("message") or "daemon warmup error")
+            _LAST_DAEMON_ERROR = event.get("message") or "daemon warmup error"
+            raise RuntimeError(_LAST_DAEMON_ERROR)
+        if event.get("type") == "tiktoken":
+            mode = event.get("mode") or event.get("tiktoken_mode")
+            if mode:
+                _LAST_TIKTOKEN_MODE = mode
         if event.get("type") == "log":
             logger.info("babeldoc: %s", event.get("message"))
+            if "approximate tiktoken" in (event.get("message") or "").lower():
+                _LAST_TIKTOKEN_MODE = "approximate"
     proc.kill()
-    raise RuntimeError("BabelDOC daemon warmup timeout")
+    _LAST_DAEMON_ERROR = "BabelDOC daemon warmup timeout"
+    raise RuntimeError(_LAST_DAEMON_ERROR)
 
 
 def _run_via_daemon(
@@ -391,7 +589,9 @@ def _run_via_daemon(
     *,
     progress_cb,
     cancel_check,
+    deadline: float | None = None,
 ) -> None:
+    global _LAST_DAEMON_ERROR
     py = _default_babeldoc_python()
     with _daemon_lock:
         proc = _ensure_daemon(py)
@@ -406,13 +606,27 @@ def _run_via_daemon(
             _stop_daemon_unlocked()
             raise
 
-        err_msg = _handle_events(
-            proc, progress_cb=progress_cb, cancel_check=cancel_check, until_done=True,
-        )
+        _emit_meta(progress_cb, babeldoc_mode="daemon")
+        try:
+            err_msg = _handle_events(
+                proc,
+                progress_cb=progress_cb,
+                cancel_check=cancel_check,
+                until_done=True,
+                deadline=deadline,
+            )
+        except Exception:
+            # 取消/超时会 kill 进程；清理 daemon 句柄，下一单重新拉起
+            if proc.poll() is not None:
+                _stop_daemon_unlocked()
+            raise
+
         if proc.poll() is not None:
             _stop_daemon_unlocked()
-            raise RuntimeError(err_msg or "BabelDOC daemon died mid-job")
+            _LAST_DAEMON_ERROR = err_msg or "BabelDOC daemon died mid-job"
+            raise RuntimeError(_LAST_DAEMON_ERROR)
         if err_msg:
+            _LAST_DAEMON_ERROR = err_msg
             raise RuntimeError(err_msg)
 
 
@@ -423,6 +637,7 @@ def _run_oneshot(
     *,
     progress_cb,
     cancel_check,
+    deadline: float | None = None,
 ) -> None:
     from file_handler import JobCancelled
 
@@ -436,6 +651,7 @@ def _run_oneshot(
         cfg.get("qps"),
         cfg.get("pool_max_workers"),
     )
+    _emit_meta(progress_cb, babeldoc_mode="oneshot")
 
     stderr_path = work_dir / "worker.stderr.log"
     stderr_f = stderr_path.open("w", encoding="utf-8", errors="replace")
@@ -450,9 +666,25 @@ def _run_oneshot(
     )
     try:
         err_msg = _handle_events(
-            proc, progress_cb=progress_cb, cancel_check=cancel_check, until_done=False,
+            proc,
+            progress_cb=progress_cb,
+            cancel_check=cancel_check,
+            until_done=False,
+            deadline=deadline,
         )
-        rc = proc.wait(timeout=10)
+        # 超时/取消后 proc 已 kill；正常路径再 wait
+        if proc.poll() is None:
+            wait_timeout = 10.0
+            if deadline is not None:
+                wait_timeout = max(1.0, min(10.0, deadline - time.time()))
+            try:
+                rc = proc.wait(timeout=wait_timeout)
+            except subprocess.TimeoutExpired:
+                logger.warning("babeldoc_timeout waiting oneshot exit")
+                proc.kill()
+                raise TimeoutError("BabelDOC job exceeded BABELDOC_JOB_TIMEOUT")
+        else:
+            rc = proc.returncode or 0
         stderr = ""
         try:
             stderr_f.flush()
@@ -466,6 +698,8 @@ def _run_oneshot(
                 or f"BabelDOC worker failed (exit={rc})"
                 + (f": {stderr[-800:]}" if stderr else "")
             )
+    except JobCancelled:
+        raise
     finally:
         if proc.poll() is None:
             proc.kill()
@@ -497,14 +731,25 @@ def process_pdf_babeldoc(
     if not WORKER_SCRIPT.exists():
         raise RuntimeError(f"缺少 worker 脚本: {WORKER_SCRIPT}")
 
+    pages_raw = (os.environ.get("BABELDOC_PAGES") or "").strip()
+    if pages_raw and pages_raw.lower() not in {"all", "*", "full", "none", "0"}:
+        logger.warning(
+            "BABELDOC_PAGES=%s set — production should leave empty for full document (FR-12)",
+            pages_raw,
+        )
+
     work_dir = Path(out_path).resolve().parent / f".babeldoc_work_{Path(out_path).stem}"
     work_dir.mkdir(parents=True, exist_ok=True)
     cfg = _build_cfg(src_path, out_path, src_lang, tgt_lang, work_dir)
     cfg_path = _write_cfg(cfg, work_dir)
 
+    timeout_sec = _job_timeout_sec()
+    deadline = (time.time() + timeout_sec) if timeout_sec else None
+
     logger.info(
-        "BabelDOC job: src=%s pages=%s page_count=%s qps=%s pool=%s "
-        "persistent=%s fast=%s auto_glossary=%s llm_glossary=%s short_model=%s",
+        "babeldoc_start src=%s pages=%s page_count=%s qps=%s pool=%s "
+        "persistent=%s fast=%s auto_glossary=%s llm_glossary=%s short_model=%s "
+        "timeout=%s",
         src_path,
         cfg.get("pages") or "ALL",
         cfg.get("page_count"),
@@ -515,32 +760,38 @@ def process_pdf_babeldoc(
         cfg.get("auto_extract_glossary"),
         cfg.get("llm_glossary"),
         cfg.get("short_openai_model") or "-",
+        timeout_sec if timeout_sec else "none",
     )
 
     try:
         if _persistent_enabled():
             try:
                 _run_via_daemon(
-                    cfg_path, progress_cb=progress_cb, cancel_check=cancel_check,
+                    cfg_path,
+                    progress_cb=progress_cb,
+                    cancel_check=cancel_check,
+                    deadline=deadline,
                 )
             except Exception as exc:
                 from file_handler import JobCancelled
 
-                if isinstance(exc, JobCancelled):
+                if isinstance(exc, (JobCancelled, TimeoutError)):
                     raise
                 logger.warning(
-                    "常驻 BabelDOC worker 失败，回退 oneshot: %s", exc, exc_info=True,
+                    "babeldoc_fallback_oneshot reason=%s", exc, exc_info=True,
                 )
                 with _daemon_lock:
                     _stop_daemon_unlocked()
                 _run_oneshot(
                     cfg, cfg_path, work_dir,
                     progress_cb=progress_cb, cancel_check=cancel_check,
+                    deadline=deadline,
                 )
         else:
             _run_oneshot(
                 cfg, cfg_path, work_dir,
                 progress_cb=progress_cb, cancel_check=cancel_check,
+                deadline=deadline,
             )
 
         if not Path(out_path).exists():

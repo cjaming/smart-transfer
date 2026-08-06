@@ -199,6 +199,16 @@ def health():
             info["babeldoc_last_timing"] = timing
     except Exception:  # noqa: BLE001
         pass
+    # FR-08 / FR-14：BabelDOC 运行时就绪探测
+    try:
+        from babeldoc_pdf import probe_babeldoc_runtime
+
+        info["babeldoc_runtime"] = probe_babeldoc_runtime()
+    except Exception as exc:  # noqa: BLE001
+        info["babeldoc_runtime"] = {
+            "ready": False,
+            "last_error": str(exc)[:300],
+        }
     info["office_translate_workers"] = int(os.getenv("OFFICE_TRANSLATE_WORKERS", "4"))
     # 并发状态
     info["concurrency"] = {
@@ -537,13 +547,23 @@ def _run_file_translation(job_id: str, upload_path: str, out_path: str,
         timing = enrich_timing(timing, extras=extras_now)
         timing["wall_elapsed"] = elapsed
         timing["elapsed"] = elapsed
-        # 进度更新不阻塞写 history，避免拖慢 IPC / worker
-        _set_job(job_id, {
+        update = {
             **job,
             "progress": new_pct,
             "elapsed": elapsed,
             "timing": timing,
-        }, persist=False)
+        }
+        if meta:
+            if meta.get("pdf_pipeline"):
+                update["pdf_pipeline"] = meta["pdf_pipeline"]
+            if "pdf_fallback_reason" in meta:
+                update["pdf_fallback_reason"] = meta.get("pdf_fallback_reason")
+            if meta.get("babeldoc_tiktoken_mode"):
+                update["babeldoc_tiktoken_mode"] = meta["babeldoc_tiktoken_mode"]
+            if meta.get("babeldoc_mode"):
+                update["babeldoc_mode"] = meta["babeldoc_mode"]
+        # 进度更新不阻塞写 history，避免拖慢 IPC / worker
+        _set_job(job_id, update, persist=False)
 
     def cancel_check() -> bool:
         job = _get_job(job_id)
@@ -704,6 +724,15 @@ def file_status(job_id: str):
         "orig_name": job.get("orig_name"),
         "out_name": job.get("out_name"),
     }
+    # FR-06 / FR-13：PDF 管线可观测字段
+    for key in (
+        "pdf_pipeline",
+        "pdf_fallback_reason",
+        "babeldoc_tiktoken_mode",
+        "babeldoc_mode",
+    ):
+        if job.get(key) is not None:
+            payload[key] = job.get(key)
     timing = job_store.public_timing(job)
     if timing:
         payload["timing"] = timing
