@@ -1,0 +1,50 @@
+source,target,tgt_lng
+Abstract,摘要,zh-CN
+Introduction,引言,zh-CN
+Conclusion,结论,zh-CN
+Conclusions,结论,zh-CN
+References,参考文献,zh-CN
+Related Work,相关工作,zh-CN
+Background,背景,zh-CN
+Methodology,方法,zh-CN
+Method,方法,zh-CN
+Methods,方法,zh-CN
+Experiments,实验,zh-CN
+Experiment,实验,zh-CN
+Results,结果,zh-CN
+Discussion,讨论,zh-CN
+Appendix,附录,zh-CN
+Acknowledgements,致谢,zh-CN
+Acknowledgments,致谢,zh-CN
+Google Brain,谷歌大脑,zh-CN
+Google Research,谷歌研究,zh-CN
+University of Toronto,多伦多大学,zh-CN
+Extended Neural GPU,扩展神经 GPU,zh-CN
+Attention Is All You Need,注意力就是你所需的一切,zh-CN
+Neural GPU,神经 GPU,zh-CN
+ByteNet,ByteNet,zh-CN
+ConvS2S,ConvS2S,zh-CN
+Transformer,Transformer,zh-CN
+Self-Attention,自注意力,zh-CN
+Multi-Head Attention,多头注意力,zh-CN
+Figure,图,zh-CN
+Table,表,zh-CN
+Algorithm,算法,zh-CN
+Proof,证明,zh-CN
+Lemma,引理,zh-CN
+Theorem,定理,zh-CN
+Definition,定义,zh-CN
+Limitation,局限性,zh-CN
+Limitations,局限性,zh-CN
+Experiments,实验,zh-CN
+Experiment,实验,zh-CN
+4 Experiments,4 实验,zh-CN
+5 Limitations,5 局限性,zh-CN
+Future Work,未来工作,zh-CN
+Ablation Study,消融实验,zh-CN
+Ablation Studies,消融实验,zh-CN
+"PricewaterhouseCoopers, U.S.",普华永道美国公司,zh-CN
+"PricewaterhouseCoopers, U.S",普华永道美国公司,zh-CN
+PricewaterhouseCoopers US,普华永道美国公司,zh-CN
+PricewaterhouseCoopers,普华永道,zh-CN
+PwC,普华永道,zh-CN

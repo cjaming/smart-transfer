@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.venv_openstd/
+
+# 环境配置（含密钥）— 保留 *.env.example
+.env
+.env.*
+!.env.example
+!**/.env.example
+backend/.env
+
+# 运行时文件
+backend/uploads/
+backend/outputs/
+backend/jobs/history.json
+logs/
+
+# P0 / BabelDOC 验证产物
+p0_babeldoc_verify/output/
+p0_babeldoc_verify/.warmup_done
+
+# 测试与压测产物
+tests/test_files/output/
+bench_report_hymt.html
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vs/
+.codebuddy/
+.workbuddy/

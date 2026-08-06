@@ -1,0 +1,8 @@
+.venv/
+.warmup_done
+output/
+simple_baseline/
+input/*.pdf
+!input/.gitkeep
+__pycache__/
+*.pyc

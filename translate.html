@@ -1,0 +1,3178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Google Fonts: Inter (English) + Noto Sans SC (Chinese), display=swap prevents FOIT -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>优译 · AI智能翻译</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --primary: #3B6AF5;
+    --primary-light: #EEF2FF;
+    --primary-hover: #2D55D6;
+    --bg: #F7F8FA;
+    --surface: #FFFFFF;
+    --border: #E4E7ED;
+    --border-hover: #C8CFDA;
+    --text-primary: #1A1D23;
+    --text-secondary: #6B7385;
+    --text-hint: #A8AFBF;
+    --success: #22A06B;
+    --danger: #E53935;
+    --warning: #F59E0B;
+    --radius: 10px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.06), 0 0 0 0.5px rgba(0,0,0,0.04);
+  }
+
+  html { overflow: hidden; height: 100%; }
+
+  body {
+    font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 15px;
+    color: var(--text-primary);
+    background: var(--bg);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.6;
+    overflow: hidden;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    height: 56px;
+    display: flex;
+    align-items: center;
+    padding: 0 32px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: var(--text-primary);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    flex-shrink: 0;
+  }
+
+  .logo-icon {
+    width: 28px;
+    height: 28px;
+    background: var(--primary);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-icon svg { width: 18px; height: 18px; }
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 auto;
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 3px;
+  }
+
+  .tab-btn {
+    padding: 6px 20px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .tab-btn:hover { color: var(--text-primary); }
+
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  /* ===== SETTINGS BUTTON & PANEL ===== */
+  .settings-btn {
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-left: 12px;
+    transition: all 0.15s;
+    position: relative;
+  }
+
+  .settings-btn:hover {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .settings-btn.active {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .settings-btn svg { width: 16px; height: 16px; }
+
+  /* Engine status dot on button */
+  .settings-dot {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-hint);
+    border: 1.5px solid var(--surface);
+    transition: background 0.3s;
+  }
+  .settings-dot.ok  { background: var(--success); }
+  .settings-dot.err { background: var(--danger); }
+
+  /* Settings dropdown panel */
+  .settings-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 240px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.06);
+    padding: 12px;
+    z-index: 200;
+    display: none;
+    animation: panel-in 0.15s ease;
+  }
+
+  .settings-panel.open { display: block; }
+
+  @keyframes panel-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .settings-section {
+    margin-bottom: 12px;
+  }
+
+  .settings-section:last-child { margin-bottom: 0; }
+
+  .settings-section-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-hint);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    padding: 0 2px;
+  }
+
+  /* Engine row: dot + select */
+  .engine-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .engine-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-hint);
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .engine-dot.ok  { background: var(--success); }
+  .engine-dot.err { background: var(--danger); }
+
+  .engine-select {
+    flex: 1;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.15s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236B7385' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    padding-right: 28px;
+  }
+
+  .engine-select:hover, .engine-select:focus {
+    border-color: var(--primary);
+  }
+
+  /* Language toggle */
+  .lang-toggle {
+    display: flex;
+    background: var(--bg);
+    border-radius: 7px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .lang-toggle-btn {
+    flex: 1;
+    padding: 5px 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-hint);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .lang-toggle-btn:hover { color: var(--text-secondary); }
+
+  .lang-toggle-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  /* Divider */
+  .settings-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 10px 0;
+  }
+
+  /* ===== MAIN ===== */
+  main {
+    flex: 1;
+    padding: 24px 32px 40px;
+    max-width: 100%;
+    margin: 0 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+  /* ===== LANG SELECTOR ===== */
+  .lang-bar {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 8px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .file-opt-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: -6px 0 14px;
+    padding: 0 4px;
+    font-size: 13px;
+    color: var(--text-secondary, #555);
+    user-select: none;
+  }
+  .file-opt-row input {
+    margin-top: 2px;
+    flex-shrink: 0;
+    accent-color: var(--primary, #1a73e8);
+  }
+  .file-opt-row .file-opt-hint {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-hint, #999);
+    line-height: 1.35;
+  }
+
+  .lang-select-wrap { flex: 1; position: relative; }
+
+  .lang-select {
+    width: 100%;
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--text-primary);
+    cursor: pointer;
+    padding: 6px 28px 6px 12px;
+    appearance: none;
+    outline: none;
+    border-radius: 6px;
+    transition: background 0.15s;
+  }
+
+  .lang-select:hover { background: var(--bg); }
+
+  .lang-select-wrap::after {
+    content: '';
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid var(--text-secondary);
+    pointer-events: none;
+  }
+
+  .swap-btn {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+    margin: 0 4px;
+  }
+
+  .swap-btn:hover {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary);
+    transform: rotate(180deg);
+  }
+
+  .swap-btn svg { width: 16px; height: 16px; }
+
+  /* ===== TRANSLATE AREA ===== */
+  .translate-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .text-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .text-box:focus-within { border-color: var(--primary); }
+
+  .text-box-header {
+    padding: 10px 14px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 36px;
+  }
+
+  .box-label {
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-weight: normal;
+    letter-spacing: 0.03em;
+  }
+
+  .box-label#outputLangLabel,
+  .box-label#inputLangLabel {
+    font-weight: normal !important;
+  }
+
+  .box-actions { display: flex; gap: 4px; }
+
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .icon-btn:hover { background: var(--bg); color: var(--text-primary); }
+  .icon-btn svg { width: 15px; height: 15px; }
+
+  .icon-btn.speaking {
+    color: var(--primary);
+    background: var(--primary-light);
+    animation: speak-pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes speak-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .copy-btn:hover { color: var(--primary); }
+  .speak-btn:hover { color: var(--primary); }
+
+  textarea {
+    flex: 1;
+    border: none;
+    outline: none;
+    resize: none;
+    padding: 12px 14px;
+    font-size: 16px;
+    color: var(--text-primary);
+    background: transparent;
+    font-family: inherit;
+    line-height: 1.7;
+  }
+
+  .text-box-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 6px 14px 8px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+
+  .char-count {
+    font-size: 12px;
+    color: var(--text-hint);
+    font-weight: 500;
+  }
+  .char-count.warn { color: var(--warning); }
+  .char-count.over { color: var(--danger); }
+
+  textarea::placeholder { color: var(--text-hint); }
+
+  /* Source paragraph overlay (for highlight alignment) */
+  .src-para-overlay {
+    display: none;
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    padding: 12px 14px;
+    font-size: 16px;
+    font-family: inherit;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow: hidden;
+    color: transparent;
+  }
+
+  .src-para-overlay.active { display: block; }
+
+  .src-para {
+    pointer-events: auto;
+    cursor: default;
+    border-radius: 4px;
+    transition: background 0.15s;
+  }
+
+  .trans-para {
+    cursor: default;
+    border-radius: 4px;
+    transition: background 0.15s;
+  }
+
+  .para-highlight {
+    background: rgba(100, 149, 237, 0.15);
+  }
+
+  /* ===== OUTPUT AREA (Right side) ===== */
+  .output-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .output-placeholder {
+    color: var(--text-hint);
+    font-size: 16px;
+    padding: 12px 14px;
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .output-text {
+    padding: 12px 14px 8px;
+    font-size: 16px;
+    color: var(--text-primary);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* ===== RESULT AREA ===== */
+  #resultArea {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Result main translation text (larger) */
+  .result-main {
+    padding: 12px 14px 8px;
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--text-primary);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+
+  /* ===== LOADING ===== */
+  .loading-dots {
+    display: none;
+    gap: 4px;
+    align-items: center;
+    padding: 12px 14px;
+    flex: 1;
+  }
+
+  .loading-dots.show { display: flex; }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    background: var(--primary);
+    border-radius: 50%;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes pulse {
+    0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ===== FILE PANEL ===== */
+  .upload-zone {
+    border: 2px dashed var(--border-hover);
+    border-radius: 16px;
+    background: var(--surface);
+    padding: 60px 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--primary);
+    background: var(--primary-light);
+  }
+
+  .upload-icon {
+    width: 56px;
+    height: 56px;
+    background: var(--primary-light);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+  }
+
+  .upload-icon svg { width: 28px; height: 28px; color: var(--primary); }
+
+  .upload-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .upload-sub {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .format-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4px;
+  }
+
+  .tag {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--bg);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  #fileInput { display: none; }
+
+  /* ===== FILE CARD ===== */
+  .file-card {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-top: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .file-card.show { display: block; }
+
+  .file-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .file-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+
+  .file-icon.pdf { background: #FFEBEE; color: #C62828; }
+  .file-icon.word { background: #E3F2FD; color: #1565C0; }
+  .file-icon.excel { background: #E8F5E9; color: #2E7D32; }
+  .file-icon.ppt { background: #FFF3E0; color: #E65100; }
+
+  .file-meta { flex: 1; }
+  .file-name { font-weight: 500; font-size: 14px; color: var(--text-primary); margin-bottom: 2px; }
+  .file-size { font-size: 12px; color: var(--text-secondary); }
+
+  .file-remove {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    transition: all 0.15s;
+  }
+
+  .file-remove:hover { background: #FFEBEE; color: var(--danger); }
+  .file-remove svg { width: 16px; height: 16px; }
+
+  /* ===== PROGRESS ===== */
+  .progress-area { margin-bottom: 16px; }
+
+  .progress-steps {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-hint);
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .step.active { color: var(--primary); }
+  .step.done { color: var(--success); }
+
+  .step-circle {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .step.done .step-circle {
+    background: var(--success);
+    border-color: var(--success);
+    color: white;
+  }
+
+  .step.active .step-circle {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  /* 连接线占满中间空隙，把「已完成」顶到最右侧 */
+  .step-line {
+    flex: 1 1 auto;
+    height: 1.5px;
+    background: var(--border);
+    margin: 0 10px;
+    min-width: 24px;
+  }
+
+  .step-line.done {
+    background: var(--success);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--bg);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  .elapsed-line {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    display: none;
+  }
+  .elapsed-line.show { display: block; }
+  .elapsed-line strong {
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .timing-panel {
+    margin-top: 10px;
+    display: none;
+    text-align: left;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .timing-panel.show { display: block; }
+  .timing-current {
+    margin-bottom: 8px;
+    color: var(--text-primary);
+  }
+  .timing-current strong {
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .timing-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-bottom: 8px;
+  }
+  .timing-groups span {
+    font-variant-numeric: tabular-nums;
+  }
+  .timing-groups em {
+    font-style: normal;
+    color: var(--text-hint);
+    margin-right: 4px;
+  }
+  .timing-detail {
+    margin: 0;
+    padding: 8px 10px;
+    list-style: none;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+  .timing-detail li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .timing-detail li + li {
+    border-top: 1px solid var(--border);
+  }
+  .timing-detail .sec {
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+
+  .file-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+  }
+
+  /* ===== 在线阅读双栏 ===== */
+  .reader-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: #fff;
+    display: none;
+    flex-direction: column;
+  }
+  .reader-overlay.show { display: flex; }
+  .reader-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background: #fff;
+    border-bottom: none;
+    flex-shrink: 0;
+  }
+  .reader-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .reader-toolbar .btn {
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+  .reader-panes {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    position: relative;
+    background: #fff;
+  }
+  .reader-pane {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+  }
+  .reader-panes.mode-src .reader-pane-tgt,
+  .reader-panes.mode-tgt .reader-pane-src {
+    display: none;
+  }
+  .reader-panes.mode-src .reader-pane-src,
+  .reader-panes.mode-tgt .reader-pane-tgt {
+    flex: 1;
+  }
+  .reader-pane-label {
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: #fff;
+    border-bottom: none;
+    flex-shrink: 0;
+  }
+  .reader-scroll {
+    flex: 1;
+    overflow: auto;
+    padding: 16px 12px 40px;
+    text-align: center;
+    background: #fff;
+    scrollbar-width: thin;
+    scrollbar-color: #e5e7eb transparent;
+  }
+  .reader-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .reader-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .reader-scroll::-webkit-scrollbar-thumb {
+    background: #e5e7eb;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .reader-scroll::-webkit-scrollbar-thumb:hover {
+    background: #d1d5db;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .reader-scroll canvas {
+    display: block;
+    margin: 0 auto 12px;
+    box-shadow: none;
+    border: none;
+    background: #fff;
+    max-width: 100%;
+    height: auto;
+  }
+  .reader-divider {
+    width: 36px;
+    flex-shrink: 0;
+    background: #fff;
+    border-left: none;
+    border-right: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: relative;
+    z-index: 2;
+  }
+  .reader-divider-btn {
+    width: 28px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #94a3b8;
+    background: #fff;
+    color: #334155;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+    box-shadow: none;
+    padding: 0;
+  }
+  .reader-divider-btn:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+    background: #f8fafc;
+  }
+  .reader-divider-btn[hidden] {
+    display: none !important;
+  }
+  .reader-loading, .reader-error {
+    padding: 48px 20px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    background: #fff;
+  }
+  .reader-error { color: #dc2626; }
+  @media (max-width: 800px) {
+    .reader-panes { flex-direction: column; }
+    .reader-divider {
+      width: 100%;
+      height: 40px;
+      flex-direction: row;
+      border: none;
+    }
+    .reader-divider-btn { width: 40px; height: 28px; }
+  }
+
+  .history-panel {
+    margin-top: 28px;
+    text-align: left;
+  }
+  .history-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .history-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+    flex: 1;
+    min-width: 80px;
+  }
+  .history-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .history-toolbar label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+  .history-toolbar .btn-danger,
+  .history-actions button.history-del-btn {
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid #fecaca;
+    background: #fff;
+    color: #b91c1c;
+    cursor: pointer;
+  }
+  .history-toolbar .btn-danger:hover:not(:disabled),
+  .history-actions button.history-del-btn:hover {
+    background: #fef2f2;
+    border-color: #f87171;
+  }
+  .history-toolbar .btn-danger:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  .history-item.selected {
+    border-color: #93c5fd;
+    background: #f8fbff;
+  }
+  .history-check {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+  .history-meta { flex: 1; min-width: 0; }
+  .history-name {
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .history-sub {
+    color: var(--text-hint);
+    margin-top: 2px;
+    font-size: 12px;
+  }
+  .history-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .history-actions a, .history-actions button {
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-primary);
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .history-actions a.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .history-empty {
+    font-size: 13px;
+    color: var(--text-hint);
+    padding: 8px 0;
+  }
+  .badge-status {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .badge-status.done { background: #E8F5E9; color: #2E7D32; }
+  .badge-status.error, .badge-status.cancelled { background: #FFEBEE; color: #C62828; }
+  .badge-status.translating, .badge-status.uploading { background: #E3F2FD; color: #1565C0; }
+
+  .btn {
+    padding: 9px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+  }
+
+  .btn-primary:hover { background: var(--primary-hover); }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { background: var(--bg); border-color: var(--border-hover); }
+
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn svg { width: 15px; height: 15px; }
+
+  /* ===== TOAST ===== */
+  .toast-wrap {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: #1A1D23;
+    color: white;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    animation: toast-in 0.2s ease;
+    pointer-events: auto;
+    max-width: 320px;
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  .toast.success::before { content: '\2713  '; color: #4CAF50; }
+  .toast.error::before { content: '\2715  '; color: #F44336; }
+
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== FOOTER ===== */
+  footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 16px 32px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-hint);
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    header { padding: 0 16px; }
+    main { padding: 16px 16px 32px; }
+
+    .translate-grid {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr 1fr;
+    }
+
+    nav { gap: 2px; }
+    .tab-btn { padding: 5px 14px; font-size: 13px; }
+
+    .upload-title { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <a class="logo" href="#">
+    <div class="logo-icon">
+      <!-- U-shape logo -->
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 4.5C6 3.67157 6.67157 3 7.5 3C8.32843 3 9 3.67157 9 4.5V12C9 14.2091 10.7909 16 13 16H15C17.2091 16 19 14.2091 19 12V4.5C19 3.67157 19.6716 3 20.5 3C21.3284 3 22 3.67157 22 4.5V12C22 15.866 18.866 19 15 19H13C9.13401 19 6 15.866 6 12V4.5Z" fill="white"/>
+      </svg>
+    </div>
+    <span data-i18n="brand">优译</span>
+  </a>
+
+  <nav>
+    <button class="tab-btn active" onclick="switchTab('text', this)" data-i18n="tabText">文本翻译</button>
+    <button class="tab-btn" onclick="switchTab('file', this)" data-i18n="tabFile">文件翻译</button>
+  </nav>
+
+  <!-- Settings Button + Panel -->
+  <div style="position:relative;" id="settingsWrap">
+    <button class="settings-btn" id="settingsBtn" onclick="toggleSettings()" data-i18n-title="settingsTitle">
+      <!-- Gear icon -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      <span class="settings-dot" id="engineDot"></span>
+    </button>
+
+    <!-- Dropdown panel -->
+    <div class="settings-panel" id="settingsPanel">
+      <!-- Engine section -->
+      <div class="settings-section">
+        <div class="settings-section-label" data-i18n="settingsEngineLabel">翻译引擎</div>
+        <div class="engine-row">
+          <span class="engine-dot" id="engineDotInner"></span>
+          <select class="engine-select" id="engineSelect" onchange="switchEngine(this.value)" data-i18n-title="engineSwitchTitle"></select>
+        </div>
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <!-- Language section -->
+      <div class="settings-section">
+        <div class="settings-section-label" data-i18n="settingsLangLabel">界面语言</div>
+        <div class="lang-toggle">
+          <button class="lang-toggle-btn active" onclick="setUILang('zh')" id="uiLangZh">中文</button>
+          <button class="lang-toggle-btn" onclick="setUILang('en')" id="uiLangEn">English</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+
+  <!-- ===== TEXT PANEL ===== -->
+  <div class="panel active" id="panel-text">
+
+    <!-- Language Bar -->
+    <div class="lang-bar">
+      <div class="lang-select-wrap">
+        <select class="lang-select" id="sourceLang" onchange="onLangChange()">
+        </select>
+      </div>
+
+      <button class="swap-btn" onclick="swapLangs()" data-i18n-title="swapLang">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+        </svg>
+      </button>
+
+      <div class="lang-select-wrap">
+        <select class="lang-select" id="targetLang" onchange="onLangChange()">
+        </select>
+      </div>
+    </div>
+
+    <!-- Translate Grid -->
+    <div class="translate-grid">
+      <!-- Input -->
+      <div class="text-box" id="inputBox">
+        <div class="text-box-header">
+          <span class="box-label" id="inputLangLabel" data-i18n="sourceLabel">原文</span>
+          <div class="box-actions">
+            <button class="icon-btn speak-btn" onclick="speakInput()" data-i18n-title="speakSource" id="speakInputBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+            </button>
+            <button class="icon-btn" onclick="clearInput()" data-i18n-title="clear" id="clearInputBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div style="position:relative;flex:1;min-height:0;display:flex;">
+          <textarea id="inputText" data-i18n-placeholder="inputPlaceholder" maxlength="5000" oninput="onInput()" style="flex:1;"></textarea>
+          <div class="src-para-overlay" id="srcParaOverlay"></div>
+        </div>
+        <div class="text-box-footer">
+          <span class="char-count" id="charCount">0 / 5000</span>
+        </div>
+      </div>
+
+      <!-- Output -->
+      <div class="text-box" id="outputBox">
+        <div class="text-box-header">
+          <span class="box-label" id="outputLangLabel" data-i18n="targetLabel">译文</span>
+          <div class="box-actions">
+            <button class="icon-btn speak-btn" onclick="speakOutput()" data-i18n-title="speakTarget" id="speakOutputBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+            </button>
+            <button class="icon-btn copy-btn" onclick="copyOutput()" data-i18n-title="copyTarget" id="copyOutputBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+            <button class="icon-btn" onclick="clearOutput()" data-i18n-title="clearTarget" id="clearOutputBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="output-content">
+          <!-- Loading -->
+          <div class="loading-dots" id="loadingDots">
+            <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          </div>
+
+          <!-- Placeholder -->
+          <div class="output-placeholder" id="outputPlaceholder"></div>
+
+          <!-- Result -->
+          <div id="resultArea" style="display:none;">
+            <!-- Main translation -->
+            <div class="result-main" id="resultMain"></div>
+
+          </div>
+        </div>
+
+        <div class="text-box-footer">
+          <span style="font-size:12px;color:var(--text-hint);" id="detectedLang"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== FILE PANEL ===== -->
+  <div class="panel" id="panel-file">
+
+    <!-- Language Bar (shared logic) -->
+    <div class="lang-bar">
+      <div class="lang-select-wrap">
+        <select class="lang-select" id="fileSourceLang">
+        </select>
+      </div>
+      <button class="swap-btn" onclick="swapFileLangs()" data-i18n-title="swapLang">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+        </svg>
+      </button>
+      <div class="lang-select-wrap">
+        <select class="lang-select" id="fileTargetLang">
+        </select>
+      </div>
+    </div>
+
+    <label class="file-opt-row" for="optTranslateImages">
+      <input type="checkbox" id="optTranslateImages">
+      <span>
+        <span data-i18n="optTranslateImages">翻译文档内图片文字</span>
+        <span class="file-opt-hint" data-i18n="optTranslateImagesHint">仅 PDF；默认关闭。开启后会对插图/截图做 OCR 再翻译（较慢）</span>
+      </span>
+    </label>
+
+    <!-- Upload Zone -->
+    <div class="upload-zone" id="uploadZone"
+      onclick="document.getElementById('fileInput').click()"
+      ondragover="onDragOver(event)"
+      ondragleave="onDragLeave(event)"
+      ondrop="onDrop(event)">
+      <div class="upload-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <p class="upload-title" data-i18n="uploadTitle">点击或拖拽文件至此翻译</p>
+      <p class="upload-sub" data-i18n="uploadSub">支持 PDF、Word、Excel、PPT<br>单文件最大 20MB</p>
+      <div class="format-tags">
+        <span class="tag">PDF</span>
+        <span class="tag">DOCX</span>
+        <span class="tag">XLSX</span>
+        <span class="tag">PPTX</span>
+        <span class="tag">DOC</span>
+        <span class="tag">XLS</span>
+        <span class="tag">PPT</span>
+      </div>
+    </div>
+
+    <input type="file" id="fileInput" accept=".pdf,.docx,.xlsx,.pptx" onchange="onFileSelect(event)">
+
+    <!-- File Card (shown after upload) -->
+    <div class="file-card" id="fileCard">
+      <div class="file-info">
+        <div class="file-icon" id="fileTypeIcon">PDF</div>
+        <div class="file-meta">
+          <p class="file-name" id="fileName">document.pdf</p>
+          <p class="file-size" id="fileSize">2.4 MB</p>
+        </div>
+        <button class="file-remove" onclick="removeFile()" data-i18n-title="deleteFile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-area" id="progressArea">
+        <div class="progress-steps">
+          <div class="step" id="step1">
+            <div class="step-circle">1</div>
+            <span data-i18n="stepUpload">上传中</span>
+          </div>
+          <div class="step-line" id="stepLine1"></div>
+          <div class="step" id="step2">
+            <div class="step-circle">2</div>
+            <span data-i18n="stepTranslate">翻译中</span>
+          </div>
+          <div class="step-line" id="stepLine2"></div>
+          <div class="step" id="step3">
+            <div class="step-circle">3</div>
+            <span data-i18n="stepDone">已完成</span>
+          </div>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <p class="elapsed-line" id="elapsedLine">
+          <span data-i18n="elapsedLabel">总处理时间</span>：
+          <strong id="elapsedValue">—</strong>
+        </p>
+        <div class="timing-panel" id="timingPanel">
+          <div class="timing-current" id="timingCurrent" style="display:none;">
+            <span data-i18n="timingCurrent">当前阶段</span>：
+            <strong id="timingCurrentValue">—</strong>
+          </div>
+          <div class="timing-groups" id="timingGroups"></div>
+          <ul class="timing-detail" id="timingDetail"></ul>
+        </div>
+      </div>
+
+      <div class="file-actions" id="fileActions" style="display:none;">
+        <button class="btn btn-primary" onclick="downloadFile()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span data-i18n="downloadBtn">下载译文</span>
+        </button>
+        <button class="btn btn-secondary" id="readOnlineBtn" onclick="openReaderForCurrent()" data-i18n="readOnlineBtn">在线阅读</button>
+        <button class="btn btn-secondary" onclick="removeFile()" data-i18n="reuploadBtn">重新上传</button>
+      </div>
+    </div>
+
+    <div class="history-panel" id="historyPanel">
+      <div class="history-header">
+        <div class="history-title" data-i18n="historyTitle">翻译记录</div>
+        <div class="history-toolbar" id="historyToolbar" style="display:none;">
+          <label>
+            <input type="checkbox" id="historySelectAll" onchange="toggleHistorySelectAll(this.checked)">
+            <span data-i18n="historySelectAll">全选</span>
+          </label>
+          <button type="button" class="btn-danger" id="historyDeleteSelected" onclick="deleteSelectedHistory()" disabled>
+            <span data-i18n="historyDeleteSelected">删除所选</span>
+          </button>
+        </div>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty" data-i18n="historyEmpty">暂无记录</div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <p data-i18n="footer">&copy; 2026 优译 &middot; AI智能翻译 &middot; 精准高效</p>
+</footer>
+
+<!-- 在线阅读：原文 | 译文 双栏 -->
+<div class="reader-overlay" id="readerOverlay" aria-hidden="true">
+  <div class="reader-toolbar">
+    <button class="btn btn-secondary" type="button" onclick="closeReader()" data-i18n="readerBack">返回</button>
+    <div class="reader-title" id="readerTitle">—</div>
+  </div>
+  <div class="reader-panes mode-both" id="readerPanes">
+    <div class="reader-pane reader-pane-src" id="readerPaneSrc">
+      <div class="reader-pane-label" data-i18n="readerSrcLabel">原文</div>
+      <div class="reader-scroll" id="readerScrollSrc">
+        <div class="reader-loading" data-i18n="readerLoading">加载中…</div>
+      </div>
+    </div>
+    <div class="reader-divider">
+      <button type="button" class="reader-divider-btn" id="readerBtnExpandLeft" onclick="toggleReaderPane('lt')" title="<<" data-i18n-title="readerCollapseRight">≪</button>
+      <button type="button" class="reader-divider-btn" id="readerBtnExpandRight" onclick="toggleReaderPane('gt')" title=">>" data-i18n-title="readerCollapseLeft">≫</button>
+    </div>
+    <div class="reader-pane reader-pane-tgt" id="readerPaneTgt">
+      <div class="reader-pane-label" data-i18n="readerTgtLabel">译文</div>
+      <div class="reader-scroll" id="readerScrollTgt">
+        <div class="reader-loading" data-i18n="readerLoading">加载中…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* ===== I18N SYSTEM ===== */
+const I18N = {
+  zh: {
+    brand: '优译',
+    tabText: '文本翻译',
+    tabFile: '文件翻译',
+    sourceLabel: '原文',
+    targetLabel: '译文',
+    sourceLabelAuto: '原文（自动检测）',
+    inputPlaceholder: '请输入需要翻译的文本…',
+    outputPlaceholder: '请输入需要翻译的文本',
+    speakSource: '朗读原文',
+    speakTarget: '朗读译文',
+    copyTarget: '复制译文',
+    clear: '清空',
+    clearTarget: '清空译文',
+    swapLang: '互换语言',
+    uploadTitle: '点击或拖拽文件至此翻译',
+    uploadSub: '支持 PDF、Word、Excel、PPT（.docx/.xlsx/.pptx）<br>单文件最大 20MB',
+    optTranslateImages: '翻译文档内图片文字',
+    optTranslateImagesHint: '仅 PDF；默认关闭。开启后会对插图/截图做 OCR 再翻译（较慢）',
+    stepUpload: '上传中',
+    stepTranslate: '翻译中',
+    stepDone: '已完成',
+    downloadBtn: '下载译文',
+    reuploadBtn: '重新上传',
+    readOnlineBtn: '在线阅读',
+    readerBack: '返回',
+    readerClose: '关闭',
+    readerSrcLabel: '原文',
+    readerTgtLabel: '译文',
+    readerLoading: '加载中…',
+    readerCollapseLeft: '只看原文',
+    readerCollapseRight: '只看译文',
+    readerRestore: '恢复对照',
+    toastReaderPdfOnly: '在线阅读目前仅支持 PDF',
+    toastReaderNeedBoth: '需要同时有原文和译文才能在线阅读',
+    toastReaderFail: '打开在线阅读失败',
+    deleteFile: '删除文件',
+    elapsedLabel: '总处理时间',
+    elapsedRunning: '已用时',
+    timingCurrent: '当前阶段',
+    timingUpload: '上传',
+    timingFormat: '格式/版面',
+    timingTranslate: '翻译',
+    timingRebuild: '排版写出',
+    historyTitle: '翻译记录',
+    historyEmpty: '暂无记录',
+    historySelectAll: '全选',
+    historyDeleteSelected: '删除所选',
+    historyDelete: '删除',
+    historyDeleteConfirmOne: '确定删除这条翻译记录？原文和译文文件也会一并删除。',
+    historyDeleteConfirmMany: '确定删除选中的 {n} 条记录？原文和译文文件也会一并删除。',
+    toastHistoryDeleted: '已删除 {n} 条记录',
+    toastHistoryDeleteFail: '删除失败',
+    toastHistoryNoneSelected: '请先勾选要删除的记录',
+    historyDownloadOut: '译文',
+    historyDownloadSrc: '原文',
+    historyReadOnline: '在线阅读',
+    historyStatusDone: '已完成',
+    historyStatusError: '失败',
+    historyStatusCancelled: '已取消',
+    historyStatusRunning: '进行中',
+    footer: '\u00a9 2026 优译 \u00b7 AI智能翻译 \u00b7 精准高效',
+    detectedPrefix: '检测到：',
+    // Toast messages
+    toastSwapSelectFirst: '请先选择具体源语言再互换',
+    toastSwapImpossible: '当前语言组合无法互换',
+    toastNoSpeech: '当前浏览器不支持语音播报',
+    toastNoContent: '暂无内容可朗读',
+    toastNoCopy: '暂无可复制的译文',
+    toastCopied: '已复制到剪贴板',
+    toastTranslateFail: '翻译失败',
+    toastNetworkError: '网络异常，请检查后端服务是否启动',
+    toastFileFormatError: '不支持该文件格式，请上传 PDF 或 Office 2007+ 文件（.docx/.xlsx/.pptx）',
+    toastLegacyFormatError: '不支持旧版 Office 格式（.doc/.xls/.ppt），请另存为新格式后上传',
+    toastFileTooLarge: '文件超过 20MB 限制，请压缩后重新上传',
+    toastUploadFail: '上传失败',
+    toastUploadNetworkError: '上传失败，请检查网络或后端服务',
+    toastPollFail: '查询翻译进度失败：',
+    toastTranslateComplete: '翻译完成，可下载译文文件',
+    toastFileTranslateFail: '翻译失败',
+    toastEngineSwitched: '已切换到',
+    toastEngineHymt: 'HY-MT 大模型',
+    toastEngineSwitch: '引擎',
+    toastEngineFail: '引擎切换失败，请检查后端服务',
+    engineSwitchTitle: '切换翻译引擎',
+    engineHymt: 'HY-MT 大模型',
+    engineBaidu: '百度翻译',
+    toastEngineBaidu: '百度翻译',
+    settingsTitle: '设置',
+    settingsEngineLabel: '翻译引擎',
+    settingsLangLabel: '界面语言',
+    // Language names
+    langAuto: '自动检测',
+    langZh: '中文（简体）',
+    langZhTW: '中文（繁体）',
+    langEn: '英语',
+    langJa: '日语',
+    langKo: '韩语',
+    langFr: '法语',
+    langDe: '德语',
+    langEs: '西班牙语',
+    langRu: '俄语',
+    langPt: '葡萄牙语',
+    langIt: '意大利语',
+    langAr: '阿拉伯语',
+    // Page title
+    pageTitle: '优译 · AI智能翻译',
+  },
+  en: {
+    brand: 'YouYi',
+    tabText: 'Text',
+    tabFile: 'File',
+    sourceLabel: 'Source',
+    targetLabel: 'Translation',
+    sourceLabelAuto: 'Source (Auto)',
+    inputPlaceholder: 'Enter text to translate…',
+    outputPlaceholder: 'Enter text to translate',
+    speakSource: 'Speak source',
+    speakTarget: 'Speak translation',
+    copyTarget: 'Copy translation',
+    clear: 'Clear',
+    clearTarget: 'Clear translation',
+    swapLang: 'Swap languages',
+    uploadTitle: 'Click or drag file here to translate',
+    uploadSub: 'Supports PDF, Word, Excel, PPT (.docx/.xlsx/.pptx)<br>Max 20MB per file',
+    optTranslateImages: 'Translate text in embedded images',
+    optTranslateImagesHint: 'PDF only; off by default. Runs OCR on figures/screenshots (slower)',
+    stepUpload: 'Uploading',
+    stepTranslate: 'Translating',
+    stepDone: 'Done',
+    downloadBtn: 'Download',
+    reuploadBtn: 'Re-upload',
+    readOnlineBtn: 'Read online',
+    readerBack: 'Back',
+    readerClose: 'Close',
+    readerSrcLabel: 'Original',
+    readerTgtLabel: 'Translation',
+    readerLoading: 'Loading…',
+    readerCollapseLeft: 'Original only',
+    readerCollapseRight: 'Translation only',
+    readerRestore: 'Restore split view',
+    toastReaderPdfOnly: 'Online reading currently supports PDF only',
+    toastReaderNeedBoth: 'Both original and translation are required',
+    toastReaderFail: 'Failed to open reader',
+    deleteFile: 'Delete file',
+    elapsedLabel: 'Total time',
+    elapsedRunning: 'Elapsed',
+    timingCurrent: 'Current stage',
+    timingUpload: 'Upload',
+    timingFormat: 'Layout/format',
+    timingTranslate: 'Translate',
+    timingRebuild: 'Typeset/save',
+    historyTitle: 'History',
+    historyEmpty: 'No records yet',
+    historySelectAll: 'Select all',
+    historyDeleteSelected: 'Delete selected',
+    historyDelete: 'Delete',
+    historyDeleteConfirmOne: 'Delete this record? Source and output files will also be removed.',
+    historyDeleteConfirmMany: 'Delete {n} selected records? Source and output files will also be removed.',
+    toastHistoryDeleted: 'Deleted {n} record(s)',
+    toastHistoryDeleteFail: 'Delete failed',
+    toastHistoryNoneSelected: 'Select records to delete first',
+    historyDownloadOut: 'Output',
+    historyDownloadSrc: 'Original',
+    historyReadOnline: 'Read',
+    historyStatusDone: 'Done',
+    historyStatusError: 'Failed',
+    historyStatusCancelled: 'Cancelled',
+    historyStatusRunning: 'Running',
+    footer: '\u00a9 2026 YouYi \u00b7 AI Translation \u00b7 Accurate & Efficient',
+    detectedPrefix: 'Detected: ',
+    // Toast messages
+    toastSwapSelectFirst: 'Please select a source language first',
+    toastSwapImpossible: 'Cannot swap this language pair',
+    toastNoSpeech: 'Speech not supported in this browser',
+    toastNoContent: 'No content to speak',
+    toastNoCopy: 'No translation to copy',
+    toastCopied: 'Copied to clipboard',
+    toastTranslateFail: 'Translation failed',
+    toastNetworkError: 'Network error, check if backend is running',
+    toastFileFormatError: 'Unsupported format. Please upload PDF or Office 2007+ (.docx/.xlsx/.pptx)',
+    toastLegacyFormatError: 'Legacy Office formats (.doc/.xls/.ppt) are not supported. Please convert first.',
+    toastFileTooLarge: 'File exceeds 20MB limit. Please compress and retry',
+    toastUploadFail: 'Upload failed',
+    toastUploadNetworkError: 'Upload failed, check network or backend service',
+    toastPollFail: 'Failed to check progress: ',
+    toastTranslateComplete: 'Translation complete, ready to download',
+    toastFileTranslateFail: 'Translation failed',
+    toastEngineSwitched: 'Switched to',
+    toastEngineHymt: 'HY-MT LLM',
+    toastEngineSwitch: 'engine',
+    toastEngineFail: 'Engine switch failed, check backend service',
+    engineSwitchTitle: 'Switch translation engine',
+    engineHymt: 'HY-MT LLM',
+    engineBaidu: 'Baidu Translate',
+    toastEngineBaidu: 'Baidu Translate',
+    settingsTitle: 'Settings',
+    settingsEngineLabel: 'Engine',
+    settingsLangLabel: 'UI Language',
+    // Language names
+    langAuto: 'Auto Detect',
+    langZh: 'Chinese (Simplified)',
+    langZhTW: 'Chinese (Traditional)',
+    langEn: 'English',
+    langJa: 'Japanese',
+    langKo: 'Korean',
+    langFr: 'French',
+    langDe: 'German',
+    langEs: 'Spanish',
+    langRu: 'Russian',
+    langPt: 'Portuguese',
+    langIt: 'Italian',
+    langAr: 'Arabic',
+    // Page title
+    pageTitle: 'YouYi \u00b7 AI Translation',
+  }
+};
+
+let uiLang = localStorage.getItem('uiLang') || 'zh';
+
+function t(key) {
+  return (I18N[uiLang] && I18N[uiLang][key]) || (I18N['zh'][key]) || key;
+}
+
+/* Language code -> i18n key mapping */
+const LANG_I18N_KEYS = {
+  auto: 'langAuto', zh: 'langZh', 'zh-TW': 'langZhTW',
+  en: 'langEn', ja: 'langJa', ko: 'langKo', fr: 'langFr',
+  de: 'langDe', es: 'langEs', ru: 'langRu', pt: 'langPt',
+  it: 'langIt', ar: 'langAr'
+};
+
+const LANG_NAMES = {};
+Object.keys(LANG_I18N_KEYS).forEach(code => {
+  LANG_NAMES[code] = { zh: I18N.zh[LANG_I18N_KEYS[code]], en: I18N.en[LANG_I18N_KEYS[code]] };
+});
+
+/* Build language select options dynamically */
+const SOURCE_LANGS = ['auto','zh','zh-TW','en','ja','ko','fr','de','es','ru','pt','it','ar'];
+const TARGET_LANGS = ['zh','en','ja','ko','fr','de','es','ru','pt','it','ar','zh-TW'];
+const FILE_SOURCE_LANGS = ['auto','zh','en','ja','ko','fr','de','es','ru'];
+const FILE_TARGET_LANGS = ['zh','en','ja','ko','fr','de','es','ru'];
+
+function buildLangOptions(selectEl, langList, selectedValue) {
+  selectEl.innerHTML = '';
+  langList.forEach(code => {
+    const opt = document.createElement('option');
+    opt.value = code;
+    opt.textContent = t(LANG_I18N_KEYS[code]);
+    if (code === selectedValue) opt.selected = true;
+    selectEl.appendChild(opt);
+  });
+}
+
+function rebuildAllLangSelects() {
+  const srcVal = document.getElementById('sourceLang').value || 'auto';
+  const tgtVal = document.getElementById('targetLang').value || 'zh';
+  const fSrcVal = document.getElementById('fileSourceLang').value || 'auto';
+  const fTgtVal = document.getElementById('fileTargetLang').value || 'zh';
+
+  buildLangOptions(document.getElementById('sourceLang'), SOURCE_LANGS, srcVal);
+  buildLangOptions(document.getElementById('targetLang'), TARGET_LANGS, tgtVal);
+  buildLangOptions(document.getElementById('fileSourceLang'), FILE_SOURCE_LANGS, fSrcVal);
+  buildLangOptions(document.getElementById('fileTargetLang'), FILE_TARGET_LANGS, fTgtVal);
+}
+
+/* Apply i18n to all [data-i18n] elements */
+function applyI18N() {
+  // Text content
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    const val = t(key);
+    if (key === 'uploadSub' || key === 'footer') {
+      el.innerHTML = val; // contains <br> or &middot;
+    } else {
+      el.textContent = val;
+    }
+  });
+
+  // Title attributes
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    el.title = t(el.getAttribute('data-i18n-title'));
+  });
+
+  // Placeholder attributes
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
+  });
+
+  // Rebuild language selects
+  rebuildAllLangSelects();
+
+  // Rebuild engine options (respects uiLang)
+  if (typeof buildEngineOptions === 'function') buildEngineOptions();
+
+  // Update page title
+  document.title = t('pageTitle');
+  document.documentElement.lang = uiLang === 'en' ? 'en' : 'zh-CN';
+
+  // Update active button in settings panel
+  document.getElementById('uiLangZh').classList.toggle('active', uiLang === 'zh');
+  document.getElementById('uiLangEn').classList.toggle('active', uiLang === 'en');
+
+  // Update lang labels
+  updateLangLabels();
+}
+
+function setUILang(lang) {
+  if (uiLang === lang) return;
+  uiLang = lang;
+  localStorage.setItem('uiLang', lang);
+  applyI18N();
+  // Keep settings panel open so user can see the change took effect
+}
+
+/* ===== 配置 ===== */
+const API_HOST = (window.location.hostname && window.location.protocol !== 'file:')
+  ? window.location.hostname : '127.0.0.1';
+const API_PORT = '5000';
+const API_BASE = `http://${API_HOST}:${API_PORT}/api`;
+
+/* ===== ENGINE SWITCH ===== */
+let currentEngine = localStorage.getItem('translateEngine') || 'hy_mt';
+
+async function initEngine() {
+  try {
+    const r = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(3000) });
+    const data = await r.json();
+    currentEngine = data.engine || currentEngine;
+  } catch(e) {
+    // fallback to stored value
+  }
+  buildEngineOptions();
+  const sel = document.getElementById('engineSelect');
+  if (sel) sel.value = currentEngine;
+  updateEngineDot('loading');
+  checkEngineStatus();
+}
+
+function buildEngineOptions() {
+  const sel = document.getElementById('engineSelect');
+  if (!sel) return;
+  const engines = [
+    { value: 'hy_mt', labelKey: 'engineHymt' },
+    { value: 'baidu', labelKey: 'engineBaidu' },
+  ];
+  const cur = sel.value || currentEngine;
+  sel.innerHTML = '';
+  engines.forEach(e => {
+    const opt = document.createElement('option');
+    opt.value = e.value;
+    opt.textContent = t(e.labelKey);
+    sel.appendChild(opt);
+  });
+  sel.value = cur;
+}
+
+async function switchEngine(engine) {
+  const prev = currentEngine;
+  updateEngineDot('loading');
+  try {
+    const resp = await fetch(`${API_BASE}/engine`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ engine }),
+      signal: AbortSignal.timeout(5000),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || t('toastEngineFail'));
+    currentEngine = engine;
+    localStorage.setItem('translateEngine', engine);
+    checkEngineStatus();
+    const engineLabel = engine === 'hy_mt'
+      ? t('toastEngineHymt')
+      : engine === 'baidu'
+        ? t('toastEngineBaidu')
+        : `${engine} ${t('toastEngineSwitch')}`;
+    showToast(`${t('toastEngineSwitched')} ${engineLabel}`);
+    // Re-translate if there's existing content
+    if (document.getElementById('inputText').value.trim()) {
+      triggerTranslate();
+    }
+  } catch(e) {
+    currentEngine = prev;
+    const sel = document.getElementById('engineSelect');
+    if (sel) sel.value = prev;
+    localStorage.setItem('translateEngine', prev);
+    updateEngineDot('err');
+    showToast(e.message || t('toastEngineFail'), 'error');
+  }
+}
+
+async function checkEngineStatus() {
+  try {
+    const r = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(8000) });
+    const data = await r.json();
+    if (data.status === 'ok') {
+      if (data.engine === 'hy_mt' && data.hy_mt_status === 'error') {
+        updateEngineDot('err');
+      } else if (data.engine === 'baidu' && data.baidu_status === 'error') {
+        updateEngineDot('err');
+      } else {
+        updateEngineDot('ok');
+      }
+    } else {
+      updateEngineDot('err');
+    }
+  } catch(e) {
+    updateEngineDot('err');
+  }
+}
+
+function updateEngineDot(state) {
+  // Update dot on settings button (badge)
+  const dot = document.getElementById('engineDot');
+  if (dot) {
+    dot.className = 'settings-dot' + (state === 'ok' ? ' ok' : state === 'err' ? ' err' : '');
+    dot.title = state === 'ok' ? '服务正常' : state === 'err' ? '服务异常' : '检测中…';
+  }
+  // Update dot inside settings panel
+  const dotInner = document.getElementById('engineDotInner');
+  if (dotInner) {
+    dotInner.className = 'engine-dot' + (state === 'ok' ? ' ok' : state === 'err' ? ' err' : '');
+  }
+}
+
+/* ===== SETTINGS PANEL TOGGLE ===== */
+function toggleSettings() {
+  const panel = document.getElementById('settingsPanel');
+  const btn = document.getElementById('settingsBtn');
+  const isOpen = panel.classList.contains('open');
+  panel.classList.toggle('open', !isOpen);
+  btn.classList.toggle('active', !isOpen);
+}
+
+// Close settings panel when clicking outside
+document.addEventListener('click', function(e) {
+  const wrap = document.getElementById('settingsWrap');
+  if (wrap && !wrap.contains(e.target)) {
+    document.getElementById('settingsPanel').classList.remove('open');
+    document.getElementById('settingsBtn').classList.remove('active');
+  }
+});
+
+// Close settings / reader on ESC
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    const reader = document.getElementById('readerOverlay');
+    if (reader && reader.classList.contains('show')) {
+      closeReader();
+      return;
+    }
+    document.getElementById('settingsPanel').classList.remove('open');
+    document.getElementById('settingsBtn').classList.remove('active');
+  }
+});
+
+/* ===== TAB SWITCH ===== */
+function switchTab(tabId, btn) {
+  if (tabId === 'file') loadHistory();
+
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-' + tabId).classList.add('active');
+}
+
+/* ===== LANG SELECT ===== */
+function onLangChange() {
+  // 持久化语言选择
+  const src = document.getElementById('sourceLang').value;
+  const tgt = document.getElementById('targetLang').value;
+  localStorage.setItem('selectedSrcLang', src);
+  localStorage.setItem('selectedTgtLang', tgt);
+  updateLangLabels();
+  if (document.getElementById('inputText').value.trim()) {
+    scheduleTranslate();
+  }
+}
+
+function restoreSavedLangs() {
+  const savedSrc = localStorage.getItem('selectedSrcLang');
+  const savedTgt = localStorage.getItem('selectedTgtLang');
+  if (savedSrc) {
+    const sel = document.getElementById('sourceLang');
+    if (Array.from(sel.options).some(o => o.value === savedSrc)) sel.value = savedSrc;
+  }
+  if (savedTgt) {
+    const sel = document.getElementById('targetLang');
+    if (Array.from(sel.options).some(o => o.value === savedTgt)) sel.value = savedTgt;
+  }
+  updateLangLabels();
+}
+
+function updateLangLabels() {
+  const src = document.getElementById('sourceLang').value;
+  const tgt = document.getElementById('targetLang').value;
+  const srcLabel = document.getElementById('inputLangLabel');
+  const tgtLabel = document.getElementById('outputLangLabel');
+  if (src === 'auto') {
+    srcLabel.textContent = t('sourceLabelAuto');
+  } else {
+    srcLabel.textContent = t(LANG_I18N_KEYS[src]) || t('sourceLabel');
+  }
+  tgtLabel.textContent = t(LANG_I18N_KEYS[tgt]) || t('targetLabel');
+}
+
+function swapLangs() {
+  const src = document.getElementById('sourceLang');
+  const tgt = document.getElementById('targetLang');
+  if (src.value === 'auto') {
+    showToast(t('toastSwapSelectFirst'), 'error');
+    return;
+  }
+  const srcOpts = Array.from(src.options).map(o => o.value);
+  const tgtOpts = Array.from(tgt.options).map(o => o.value);
+  if (srcOpts.includes(tgt.value) && tgtOpts.includes(src.value)) {
+    const tmp = src.value;
+    src.value = tgt.value;
+    tgt.value = tmp;
+    localStorage.setItem('selectedSrcLang', src.value);
+    localStorage.setItem('selectedTgtLang', tgt.value);
+    updateLangLabels();
+    const inputEl = document.getElementById('inputText');
+    const outEl = document.getElementById('resultMain');
+    if (outEl && outEl.textContent.trim()) {
+      inputEl.value = outEl.textContent.trim();
+      triggerTranslate();
+    }
+  } else {
+    showToast(t('toastSwapImpossible'), 'error');
+  }
+}
+
+/* ===== SPEECH (Web Speech API) ===== */
+const SPEECH_LANG_MAP = {
+  zh: 'zh-CN', 'zh-TW': 'zh-TW', en: 'en-US', ja: 'ja-JP',
+  ko: 'ko-KR', fr: 'fr-FR', de: 'de-DE', es: 'es-ES',
+  ru: 'ru-RU', pt: 'pt-PT', it: 'it-IT', ar: 'ar-SA',
+  auto: ''
+};
+
+let currentSpeakingBtn = null;
+
+function speakText(text, langCode, btnId) {
+  const synth = window.speechSynthesis;
+  if (!synth) {
+    showToast(t('toastNoSpeech'), 'error');
+    return;
+  }
+
+  const btn = document.getElementById(btnId);
+
+  if (currentSpeakingBtn === btnId && synth.speaking) {
+    synth.cancel();
+    if (btn) btn.classList.remove('speaking');
+    currentSpeakingBtn = null;
+    return;
+  }
+
+  synth.cancel();
+  if (currentSpeakingBtn) {
+    const prevBtn = document.getElementById(currentSpeakingBtn);
+    if (prevBtn) prevBtn.classList.remove('speaking');
+  }
+
+  if (!text || !text.trim()) {
+    showToast(t('toastNoContent'), 'error');
+    return;
+  }
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  const bcp47 = SPEECH_LANG_MAP[langCode] || '';
+  if (bcp47) utterance.lang = bcp47;
+  utterance.rate = 1.0;
+  utterance.pitch = 1.0;
+
+  const voices = synth.getVoices();
+  if (bcp47 && voices.length) {
+    const match = voices.find(v => v.lang === bcp47) ||
+                  voices.find(v => v.lang.startsWith(bcp47.split('-')[0]));
+    if (match) utterance.voice = match;
+  }
+
+  utterance.onstart = () => {
+    if (btn) btn.classList.add('speaking');
+    currentSpeakingBtn = btnId;
+  };
+  utterance.onend = () => {
+    if (btn) btn.classList.remove('speaking');
+    currentSpeakingBtn = null;
+  };
+  utterance.onerror = () => {
+    if (btn) btn.classList.remove('speaking');
+    currentSpeakingBtn = null;
+  };
+
+  synth.speak(utterance);
+}
+
+function speakInput() {
+  const text = document.getElementById('inputText').value;
+  const lang = document.getElementById('sourceLang').value;
+  speakText(text, lang, 'speakInputBtn');
+}
+
+function speakOutput() {
+  const text = document.getElementById('resultMain').textContent;
+  const lang = document.getElementById('targetLang').value;
+  speakText(text, lang, 'speakOutputBtn');
+}
+
+function copyOutput() {
+  const out = document.getElementById('resultMain');
+  if (!out || !out.textContent.trim()) { showToast(t('toastNoCopy'), 'error'); return; }
+  navigator.clipboard.writeText(out.textContent).then(() => {
+    showToast(t('toastCopied'), 'success');
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = out.textContent;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast(t('toastCopied'), 'success');
+  });
+}
+
+function clearOutput() {
+  document.getElementById('resultArea').style.display = 'none';
+  document.getElementById('outputPlaceholder').style.display = 'flex';
+  document.getElementById('detectedLang').textContent = '';
+}
+
+if (window.speechSynthesis) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+
+/* ===== TEXT TRANSLATE ===== */
+let translateTimer = null;
+let currentAbort = null;
+let lastTranslatedText = '';
+
+function onInput() {
+  const val = document.getElementById('inputText').value;
+  const len = val.length;
+  const countEl = document.getElementById('charCount');
+  countEl.textContent = len + ' / 5000';
+  countEl.className = 'char-count' + (len >= 5000 ? ' over' : len >= 4500 ? ' warn' : '');
+  if (!val.trim()) { resetOutput(); return; }
+  scheduleTranslate();
+}
+
+function scheduleTranslate() {
+  clearTimeout(translateTimer);
+  showLoading();
+  translateTimer = setTimeout(triggerTranslate, 800);
+}
+
+async function triggerTranslate() {
+  const text = document.getElementById('inputText').value.trim();
+  if (!text) { resetOutput(); return; }
+  showLoading();
+
+  if (currentAbort) currentAbort.abort();
+  currentAbort = new AbortController();
+
+  const src = document.getElementById('sourceLang').value;
+  let tgt = document.getElementById('targetLang').value;
+
+  try {
+    const resp = await fetch(`${API_BASE}/translate/text`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, src, tgt }),
+      signal: currentAbort.signal,
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || t('toastTranslateFail'));
+
+    // Smart target adjustment: if detected language matches target, auto-switch
+    const detected = data.detected;
+    if (src === 'auto' && detected && detected === tgt) {
+      let newTgt;
+      if (detected === 'zh' || detected === 'zh-TW') {
+        // Chinese detected → switch target to English
+        newTgt = 'en';
+      } else if (detected === 'en') {
+        // English detected → switch target to Chinese
+        newTgt = 'zh';
+      } else {
+        // Other language detected → switch target to current UI language
+        newTgt = uiLang === 'en' ? 'en' : 'zh';
+      }
+
+      // Update the target selector if new target is available
+      const tgtSelect = document.getElementById('targetLang');
+      const tgtOptions = Array.from(tgtSelect.options).map(o => o.value);
+      if (tgtOptions.includes(newTgt) && newTgt !== tgt) {
+        tgtSelect.value = newTgt;
+        tgt = newTgt;
+        localStorage.setItem('selectedTgtLang', newTgt);
+        updateLangLabels();
+
+        // Re-translate with corrected target
+        const resp2 = await fetch(`${API_BASE}/translate/text`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, src, tgt }),
+          signal: currentAbort.signal,
+        });
+        const data2 = await resp2.json();
+        if (!resp2.ok) throw new Error(data2.error || t('toastTranslateFail'));
+        lastTranslatedText = data2.result;
+        showOutput(data2.result, data2.detected, text);
+        return;
+      }
+    }
+
+    lastTranslatedText = data.result;
+    showOutput(data.result, detected, text);
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    showOutputError(err.message || t('toastNetworkError'));
+  }
+}
+
+/* ===== OUTPUT STATES ===== */
+function showLoading() {
+  document.getElementById('loadingDots').classList.add('show');
+  document.getElementById('outputPlaceholder').style.display = 'none';
+  document.getElementById('resultArea').style.display = 'none';
+}
+
+function showOutput(text, detected, sourceText) {
+  document.getElementById('loadingDots').classList.remove('show');
+  document.getElementById('outputPlaceholder').style.display = 'none';
+  document.getElementById('resultArea').style.display = 'flex';
+
+  const main = document.getElementById('resultMain');
+  const overlay = document.getElementById('srcParaOverlay');
+
+  if (sourceText) {
+    // Split both source and translation into paragraphs by newlines
+    const srcParas = sourceText.split('\n');
+    const tgtParas = text.split('\n');
+    const count = Math.min(srcParas.length, tgtParas.length);
+
+    // Build source overlay
+    overlay.innerHTML = srcParas.map((p, i) =>
+      `<span class="src-para" data-idx="${i}">${escHtml(p) || '&#8203;'}</span>\n`
+    ).join('');
+    overlay.classList.add('active');
+
+    // Build translation paragraphs
+    main.innerHTML = tgtParas.map((p, i) =>
+      `<div class="trans-para" data-idx="${i}">${escHtml(p) || '&#8203;'}</div>`
+    ).join('');
+
+    // Sync overlay scroll with textarea
+    const ta = document.getElementById('inputText');
+    ta.onscroll = () => { overlay.scrollTop = ta.scrollTop; };
+  } else {
+    overlay.classList.remove('active');
+    main.textContent = text;
+  }
+
+  const detEl = document.getElementById('detectedLang');
+  if (detected) {
+    const langName = t(LANG_I18N_KEYS[detected]) || detected;
+    detEl.textContent = t('detectedPrefix') + langName;
+  } else {
+    detEl.textContent = '';
+  }
+}
+
+function highlightPair(idx) {
+  document.querySelectorAll('.src-para[data-idx="' + idx + '"], .trans-para[data-idx="' + idx + '"]')
+    .forEach(el => el.classList.add('para-highlight'));
+}
+
+function clearHighlights() {
+  document.querySelectorAll('.para-highlight')
+    .forEach(el => el.classList.remove('para-highlight'));
+}
+
+function escHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function showOutputError(msg) {
+  document.getElementById('loadingDots').classList.remove('show');
+  document.getElementById('outputPlaceholder').style.display = 'none';
+  document.getElementById('resultArea').style.display = 'flex';
+  document.getElementById('resultMain').textContent = '';
+  document.getElementById('srcParaOverlay').classList.remove('active');
+  document.getElementById('inputText').onscroll = null;
+  showToast(msg, 'error');
+}
+
+function resetOutput() {
+  clearTimeout(translateTimer);
+  if (currentAbort) { currentAbort.abort(); currentAbort = null; }
+  document.getElementById('loadingDots').classList.remove('show');
+  document.getElementById('resultArea').style.display = 'none';
+  document.getElementById('srcParaOverlay').classList.remove('active');
+  document.getElementById('inputText').onscroll = null;
+  document.getElementById('outputPlaceholder').style.display = 'flex';
+  document.getElementById('detectedLang').textContent = '';
+}
+
+function clearInput() {
+  document.getElementById('inputText').value = '';
+  document.getElementById('charCount').textContent = '0 / 5000';
+  document.getElementById('charCount').className = 'char-count';
+  resetOutput();
+}
+
+/* ===== FILE UPLOAD ===== */
+const ALLOWED_EXTS = ['pdf','docx','xlsx','pptx'];
+const LEGACY_EXTS = ['doc','xls','ppt'];
+const MAX_SIZE = 20 * 1024 * 1024;
+let currentJobId = null;
+let pollTimer = null;
+
+function onDragOver(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.add('drag-over');
+}
+function onDragLeave() {
+  document.getElementById('uploadZone').classList.remove('drag-over');
+}
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag-over');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+}
+function onFileSelect(e) {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+  e.target.value = '';
+}
+
+function handleFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (LEGACY_EXTS.includes(ext)) {
+    showToast(t('toastLegacyFormatError'), 'error');
+    return;
+  }
+  if (!ALLOWED_EXTS.includes(ext)) {
+    showToast(t('toastFileFormatError'), 'error');
+    return;
+  }
+  if (file.size > MAX_SIZE) {
+    showToast(t('toastFileTooLarge'), 'error');
+    return;
+  }
+
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileSize').textContent = formatSize(file.size);
+
+  const iconEl = document.getElementById('fileTypeIcon');
+  const classes = { pdf:'pdf', docx:'word', xlsx:'excel', pptx:'ppt' };
+  const labels  = { pdf:'PDF', docx:'DOC', xlsx:'XLS', pptx:'PPT' };
+  iconEl.className = 'file-icon ' + (classes[ext] || 'pdf');
+  iconEl.textContent = labels[ext] || ext.toUpperCase();
+
+  document.getElementById('progressArea').style.display = 'block';
+  document.getElementById('fileActions').style.display = 'none';
+  document.getElementById('fileCard').classList.add('show');
+  document.getElementById('uploadZone').style.display = 'none';
+
+  uploadAndTranslate(file);
+}
+
+async function uploadAndTranslate(file) {
+  setStep(1);
+  setProgress(0);
+  currentJobId = null;
+  clearTimingPanel();
+
+  const src = document.getElementById('fileSourceLang').value;
+  const tgt = document.getElementById('fileTargetLang').value;
+
+  const form = new FormData();
+  form.append('file', file);
+  form.append('src', src);
+  form.append('tgt', tgt);
+  const translateImages = !!document.getElementById('optTranslateImages')?.checked;
+  form.append('translate_images', translateImages ? '1' : '0');
+  try {
+    localStorage.setItem('optTranslateImages', translateImages ? '1' : '0');
+  } catch (_) {}
+
+  const tUpload0 = performance.now();
+  try {
+    const resp = await fetch(`${API_BASE}/translate/file/upload`, {
+      method: 'POST',
+      body: form,
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || t('toastUploadFail'));
+    currentJobId = data.job_id;
+    const uploadSec = (performance.now() - tUpload0) / 1000;
+    // 上报客户端上传耗时（含网络往返），不阻塞轮询
+    fetch(`${API_BASE}/translate/file/meta/${currentJobId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ upload_sec: uploadSec }),
+    }).catch(() => {});
+    pollStatus();
+  } catch (err) {
+    showFileError(err.message || t('toastUploadNetworkError'));
+  }
+}
+
+function formatElapsed(sec) {
+  if (sec == null || sec === '' || Number.isNaN(Number(sec))) return '—';
+  const s = Math.max(0, Number(sec));
+  if (s < 60) return s.toFixed(1) + ' s';
+  const m = Math.floor(s / 60);
+  const r = (s - m * 60).toFixed(0);
+  return m + ' min ' + r + ' s';
+}
+
+function showElapsed(sec, { final = false } = {}) {
+  const line = document.getElementById('elapsedLine');
+  const val = document.getElementById('elapsedValue');
+  if (!line || !val) return;
+  const label = line.querySelector('[data-i18n="elapsedLabel"], [data-i18n="elapsedRunning"]');
+  if (label) {
+    label.setAttribute('data-i18n', final ? 'elapsedLabel' : 'elapsedRunning');
+    label.textContent = t(final ? 'elapsedLabel' : 'elapsedRunning');
+  }
+  val.textContent = formatElapsed(sec);
+  line.classList.add('show');
+}
+
+function clearTimingPanel() {
+  const panel = document.getElementById('timingPanel');
+  const groups = document.getElementById('timingGroups');
+  const detail = document.getElementById('timingDetail');
+  const cur = document.getElementById('timingCurrent');
+  if (panel) panel.classList.remove('show');
+  if (groups) groups.innerHTML = '';
+  if (detail) detail.innerHTML = '';
+  if (cur) cur.style.display = 'none';
+}
+
+function showTiming(timing, { currentStage, done = false } = {}) {
+  const panel = document.getElementById('timingPanel');
+  const groupsEl = document.getElementById('timingGroups');
+  const detailEl = document.getElementById('timingDetail');
+  const curWrap = document.getElementById('timingCurrent');
+  const curVal = document.getElementById('timingCurrentValue');
+  if (!panel || !groupsEl || !detailEl) return;
+
+  const groups = timing?.groups || [];
+  const breakdown = timing?.breakdown || [];
+  const stageLabel = currentStage
+    || timing?.current_stage_label
+    || timing?.current_stage
+    || null;
+
+  if (curWrap && curVal) {
+    if (stageLabel && !done) {
+      curVal.textContent = stageLabel;
+      curWrap.style.display = 'block';
+    } else {
+      curWrap.style.display = 'none';
+    }
+  }
+
+  const groupI18n = {
+    upload: 'timingUpload',
+    format: 'timingFormat',
+    translate: 'timingTranslate',
+    rebuild: 'timingRebuild',
+  };
+  groupsEl.innerHTML = groups.map(g => {
+    const label = g.label || t(groupI18n[g.group] || '') || g.group;
+    return `<span><em>${label}</em>${formatElapsed(g.seconds)}</span>`;
+  }).join('');
+
+  detailEl.innerHTML = breakdown.map(it =>
+    `<li><span>${it.label || it.key}</span><span class="sec">${formatElapsed(it.seconds)}</span></li>`
+  ).join('');
+
+  if (groups.length || breakdown.length || (stageLabel && !done)) {
+    panel.classList.add('show');
+  }
+}
+
+function pollStatus() {
+  clearTimeout(pollTimer);
+  if (!currentJobId) return;
+
+  pollTimer = setTimeout(async () => {
+    try {
+      const resp = await fetch(`${API_BASE}/translate/file/status/${currentJobId}`);
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || t('toastTranslateFail'));
+
+      const pct = data.progress || 0;
+      const timing = data.timing;
+      // 有上传耗时则显示「上传+处理」总计；否则显示处理墙钟
+      const wall = data.elapsed ?? timing?.elapsed ?? timing?.wall_elapsed;
+      const total = timing?.total_with_upload ?? wall;
+      if (total != null) showElapsed(total, { final: data.status === 'done' });
+      showTiming(timing, {
+        currentStage: data.current_stage,
+        done: data.status === 'done',
+      });
+
+      if (data.status === 'uploading') {
+        setStep(1);
+        setProgress(pct, 'uploading');
+        pollStatus();
+      } else if (data.status === 'translating') {
+        setStep(2);
+        setProgress(pct, 'translating');
+        pollStatus();
+      } else if (data.status === 'done') {
+        setStep(3);
+        setProgress(100, 'done');
+        showElapsed(total ?? wall, { final: true });
+        showTiming(timing, { done: true });
+        document.getElementById('fileActions').style.display = 'flex';
+        showToast(t('toastTranslateComplete'), 'success');
+        loadHistory();
+      } else if (data.status === 'cancelled') {
+        showFileError(data.error || t('toastFileTranslateFail'));
+        loadHistory();
+      } else if (data.status === 'error') {
+        showFileError(data.error || t('toastFileTranslateFail'));
+        loadHistory();
+      } else {
+        setProgress(pct, data.status);
+        pollStatus();
+      }
+    } catch (err) {
+      showFileError(t('toastPollFail') + err.message);
+    }
+  }, 800);
+}
+
+function downloadFile() {
+  if (!currentJobId) return;
+  window.location.href = `${API_BASE}/translate/file/download/${currentJobId}`;
+}
+
+function isPdfName(name) {
+  return /\.pdf$/i.test(name || '');
+}
+
+function openReaderForCurrent() {
+  if (!currentJobId) return;
+  const name = document.getElementById('fileName')?.textContent || '';
+  openReader(currentJobId, name);
+}
+
+function openReader(jobId, fileName) {
+  if (!jobId) return;
+  if (fileName && !isPdfName(fileName)) {
+    showToast(t('toastReaderPdfOnly'), 'error');
+    return;
+  }
+  const overlay = document.getElementById('readerOverlay');
+  const titleEl = document.getElementById('readerTitle');
+  if (!overlay) return;
+  titleEl.textContent = fileName || jobId;
+  setReaderPaneMode('both');
+  overlay.classList.add('show');
+  overlay.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  // 确保在文件翻译页
+  const fileTab = document.querySelector('.tab-btn[onclick*="file"]');
+  if (fileTab && !document.getElementById('panel-file')?.classList.contains('active')) {
+    switchTab('file', fileTab);
+  }
+  loadReaderPdfs(jobId).catch(err => {
+    showToast((err && err.message) || t('toastReaderFail'), 'error');
+  });
+}
+
+/** @type {'both'|'src'|'tgt'} */
+let _readerPaneMode = 'both';
+
+function setReaderPaneMode(mode) {
+  _readerPaneMode = mode;
+  const panes = document.getElementById('readerPanes');
+  const btnLt = document.getElementById('readerBtnExpandLeft');  // ≪
+  const btnGt = document.getElementById('readerBtnExpandRight'); // ≫
+  if (!panes) return;
+  panes.classList.remove('mode-both', 'mode-src', 'mode-tgt');
+  panes.classList.add('mode-' + mode);
+
+  if (btnLt && btnGt) {
+    if (mode === 'both') {
+      btnLt.hidden = false;
+      btnGt.hidden = false;
+      btnLt.textContent = '≪';
+      btnGt.textContent = '≫';
+      btnLt.title = t('readerCollapseRight'); // ≪ → 只看译文
+      btnGt.title = t('readerCollapseLeft');  // ≫ → 只看原文
+    } else if (mode === 'src') {
+      // 只显示原文：隐藏 ≫，留下 ≪ 用于恢复
+      btnLt.hidden = false;
+      btnGt.hidden = true;
+      btnLt.textContent = '≪';
+      btnLt.title = t('readerRestore');
+    } else {
+      // 只显示译文：隐藏 ≪，留下 ≫ 用于恢复
+      btnLt.hidden = true;
+      btnGt.hidden = false;
+      btnGt.textContent = '≫';
+      btnGt.title = t('readerRestore');
+    }
+  }
+}
+
+/**
+ * gt = ≫ ：双栏→只看原文；只看译文时→恢复双栏
+ * lt = ≪ ：双栏→只看译文；只看原文时→恢复双栏
+ */
+function toggleReaderPane(which) {
+  if (which === 'gt') {
+    if (_readerPaneMode === 'both') setReaderPaneMode('src');
+    else if (_readerPaneMode === 'tgt') setReaderPaneMode('both');
+  } else if (which === 'lt') {
+    if (_readerPaneMode === 'both') setReaderPaneMode('tgt');
+    else if (_readerPaneMode === 'src') setReaderPaneMode('both');
+  }
+}
+
+function closeReader() {
+  const overlay = document.getElementById('readerOverlay');
+  if (!overlay) return;
+  overlay.classList.remove('show');
+  overlay.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+  setReaderPaneMode('both');
+  const src = document.getElementById('readerScrollSrc');
+  const tgt = document.getElementById('readerScrollTgt');
+  if (src) {
+    src.style.padding = '';
+    src.innerHTML = `<div class="reader-loading">${t('readerLoading')}</div>`;
+  }
+  if (tgt) {
+    tgt.style.padding = '';
+    tgt.innerHTML = `<div class="reader-loading">${t('readerLoading')}</div>`;
+  }
+  // 回到文件翻译页
+  const fileTab = document.querySelector('.tab-btn[onclick*="file"]');
+  if (fileTab) switchTab('file', fileTab);
+}
+
+let _pdfJsReady = null;
+let _readerSyncBound = false;
+let _readerSyncing = false;
+
+function ensurePdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (_pdfJsReady) return _pdfJsReady;
+  _pdfJsReady = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+    s.onload = () => {
+      if (!window.pdfjsLib) {
+        reject(new Error('pdf.js load failed'));
+        return;
+      }
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      resolve(window.pdfjsLib);
+    };
+    s.onerror = () => reject(new Error('pdf.js network error'));
+    document.head.appendChild(s);
+  });
+  return _pdfJsReady;
+}
+
+async function renderPdfUrl(url, container) {
+  container.innerHTML = `<div class="reader-loading">${t('readerLoading')}</div>`;
+  const pdfjsLib = await ensurePdfJs();
+  const doc = await pdfjsLib.getDocument({ url, withCredentials: false }).promise;
+  container.innerHTML = '';
+  const maxW = Math.max(320, container.clientWidth - 24);
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    const base = page.getViewport({ scale: 1 });
+    const scale = Math.min(1.5, maxW / base.width);
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = Math.floor(viewport.width);
+    canvas.height = Math.floor(viewport.height);
+    canvas.style.width = Math.floor(viewport.width) + 'px';
+    container.appendChild(canvas);
+    await page.render({ canvasContext: ctx, viewport }).promise;
+  }
+  return doc.numPages;
+}
+
+function bindReaderScrollSync() {
+  if (_readerSyncBound) return;
+  const src = document.getElementById('readerScrollSrc');
+  const tgt = document.getElementById('readerScrollTgt');
+  if (!src || !tgt) return;
+
+  const sync = (from, to) => {
+    if (_readerSyncing) return;
+    const maxFrom = from.scrollHeight - from.clientHeight;
+    const maxTo = to.scrollHeight - to.clientHeight;
+    if (maxFrom <= 0 || maxTo <= 0) return;
+    _readerSyncing = true;
+    to.scrollTop = (from.scrollTop / maxFrom) * maxTo;
+    requestAnimationFrame(() => { _readerSyncing = false; });
+  };
+
+  src.addEventListener('scroll', () => sync(src, tgt), { passive: true });
+  tgt.addEventListener('scroll', () => sync(tgt, src), { passive: true });
+  _readerSyncBound = true;
+}
+
+async function loadReaderPdfs(jobId) {
+  const srcEl = document.getElementById('readerScrollSrc');
+  const tgtEl = document.getElementById('readerScrollTgt');
+  const srcUrl = `${API_BASE}/translate/file/download/${jobId}?kind=src&inline=1`;
+  const tgtUrl = `${API_BASE}/translate/file/download/${jobId}?kind=out&inline=1`;
+
+  // 先探测两端是否可访问
+  const [srcHead, tgtHead] = await Promise.all([
+    fetch(srcUrl, { method: 'GET' }).catch(() => null),
+    fetch(tgtUrl, { method: 'GET' }).catch(() => null),
+  ]);
+  if (!srcHead || !srcHead.ok || !tgtHead || !tgtHead.ok) {
+    const msg = (!srcHead || !srcHead.ok || !tgtHead || !tgtHead.ok)
+      ? t('toastReaderNeedBoth')
+      : t('toastReaderFail');
+    srcEl.innerHTML = `<div class="reader-error">${msg}</div>`;
+    tgtEl.innerHTML = `<div class="reader-error">${msg}</div>`;
+    throw new Error(msg);
+  }
+
+  const [srcBlob, tgtBlob] = await Promise.all([srcHead.blob(), tgtHead.blob()]);
+  const srcObj = URL.createObjectURL(srcBlob);
+  const tgtObj = URL.createObjectURL(tgtBlob);
+  try {
+    await Promise.all([
+      renderPdfUrl(srcObj, srcEl),
+      renderPdfUrl(tgtObj, tgtEl),
+    ]);
+    bindReaderScrollSync();
+  } catch (e) {
+    // PDF.js 失败时回退 iframe
+    srcEl.style.padding = '0';
+    tgtEl.style.padding = '0';
+    srcEl.innerHTML = `<iframe title="src" src="${srcUrl}" style="width:100%;height:100%;border:0;min-height:70vh;background:#fff"></iframe>`;
+    tgtEl.innerHTML = `<iframe title="tgt" src="${tgtUrl}" style="width:100%;height:100%;border:0;min-height:70vh;background:#fff"></iframe>`;
+  } finally {
+    URL.revokeObjectURL(srcObj);
+    URL.revokeObjectURL(tgtObj);
+  }
+}
+
+function statusBadge(status) {
+  if (status === 'done') return { cls: 'done', text: t('historyStatusDone') };
+  if (status === 'error') return { cls: 'error', text: t('historyStatusError') };
+  if (status === 'cancelled') return { cls: 'cancelled', text: t('historyStatusCancelled') };
+  return { cls: 'translating', text: t('historyStatusRunning') };
+}
+
+function formatTime(ts) {
+  if (!ts) return '';
+  const d = new Date(Number(ts) * 1000);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function escapeHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+async function loadHistory() {
+  const list = document.getElementById('historyList');
+  const toolbar = document.getElementById('historyToolbar');
+  const selectAll = document.getElementById('historySelectAll');
+  if (!list) return;
+  try {
+    const resp = await fetch(`${API_BASE}/translate/file/history?limit=30`);
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || 'history failed');
+    const items = data.items || [];
+    if (!items.length) {
+      list.innerHTML = `<div class="history-empty">${t('historyEmpty')}</div>`;
+      if (toolbar) toolbar.style.display = 'none';
+      if (selectAll) selectAll.checked = false;
+      updateHistoryDeleteBtn();
+      return;
+    }
+    if (toolbar) toolbar.style.display = 'flex';
+    if (selectAll) selectAll.checked = false;
+    list.innerHTML = items.map(it => {
+      const badge = statusBadge(it.status);
+      const name = it.orig_name || it.out_name || it.job_id;
+      const sub = [
+        formatTime(it.created_at),
+        it.elapsed != null ? formatElapsed(it.elapsed) : null,
+        it.file_size ? formatSize(it.file_size) : null,
+      ].filter(Boolean).join(' · ');
+      const outBtn = (it.status === 'done' && it.has_output)
+        ? `<a class="primary" href="${API_BASE}/translate/file/download/${it.job_id}">${t('historyDownloadOut')}</a>`
+        : '';
+      const srcBtn = it.has_upload
+        ? `<a href="${API_BASE}/translate/file/download/${it.job_id}?kind=src">${t('historyDownloadSrc')}</a>`
+        : '';
+      const canRead = it.status === 'done' && it.has_output && it.has_upload;
+      const readBtn = canRead
+        ? `<button type="button" class="history-read-btn" data-job-id="${escapeHtml(it.job_id)}" data-file-name="${escapeHtml(name)}">${t('historyReadOnline')}</button>`
+        : '';
+      const delBtn = `<button type="button" class="history-del-btn" data-job-id="${escapeHtml(it.job_id)}">${t('historyDelete')}</button>`;
+      return `<div class="history-item" data-job-id="${escapeHtml(it.job_id)}">
+        <input type="checkbox" class="history-check" data-job-id="${escapeHtml(it.job_id)}" onchange="onHistoryCheckChange()">
+        <span class="badge-status ${badge.cls}">${badge.text}</span>
+        <div class="history-meta">
+          <div class="history-name" title="${escapeHtml(name)}">${escapeHtml(name)}</div>
+          <div class="history-sub">${sub}</div>
+        </div>
+        <div class="history-actions">${outBtn}${srcBtn}${readBtn}${delBtn}</div>
+      </div>`;
+    }).join('');
+    updateHistoryDeleteBtn();
+  } catch (e) {
+    list.innerHTML = `<div class="history-empty">${t('historyEmpty')}</div>`;
+    if (toolbar) toolbar.style.display = 'none';
+  }
+}
+
+function getSelectedHistoryIds() {
+  return Array.from(document.querySelectorAll('#historyList .history-check:checked'))
+    .map(el => el.dataset.jobId)
+    .filter(Boolean);
+}
+
+function onHistoryCheckChange() {
+  const boxes = Array.from(document.querySelectorAll('#historyList .history-check'));
+  const checked = boxes.filter(b => b.checked);
+  const selectAll = document.getElementById('historySelectAll');
+  if (selectAll) {
+    selectAll.checked = boxes.length > 0 && checked.length === boxes.length;
+    selectAll.indeterminate = checked.length > 0 && checked.length < boxes.length;
+  }
+  boxes.forEach(b => {
+    const item = b.closest('.history-item');
+    if (item) item.classList.toggle('selected', b.checked);
+  });
+  updateHistoryDeleteBtn();
+}
+
+function toggleHistorySelectAll(checked) {
+  document.querySelectorAll('#historyList .history-check').forEach(b => {
+    b.checked = checked;
+  });
+  onHistoryCheckChange();
+}
+
+function updateHistoryDeleteBtn() {
+  const btn = document.getElementById('historyDeleteSelected');
+  if (!btn) return;
+  const n = getSelectedHistoryIds().length;
+  btn.disabled = n === 0;
+  const label = btn.querySelector('[data-i18n="historyDeleteSelected"]') || btn;
+  label.textContent = n > 0
+    ? `${t('historyDeleteSelected')} (${n})`
+    : t('historyDeleteSelected');
+}
+
+async function deleteHistoryJobs(jobIds) {
+  if (!jobIds.length) {
+    showToast(t('toastHistoryNoneSelected'), 'error');
+    return;
+  }
+  const msg = jobIds.length === 1
+    ? t('historyDeleteConfirmOne')
+    : t('historyDeleteConfirmMany').replace('{n}', String(jobIds.length));
+  if (!window.confirm(msg)) return;
+
+  try {
+    let resp;
+    if (jobIds.length === 1) {
+      resp = await fetch(`${API_BASE}/translate/file/history/${jobIds[0]}`, {
+        method: 'DELETE',
+      });
+    } else {
+      resp = await fetch(`${API_BASE}/translate/file/history/delete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ job_ids: jobIds }),
+      });
+    }
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || t('toastHistoryDeleteFail'));
+
+    const n = data.count ?? jobIds.length;
+    showToast(t('toastHistoryDeleted').replace('{n}', String(n)), 'success');
+
+    // 若删的是当前任务，收起文件卡片
+    if (currentJobId && jobIds.includes(currentJobId)) {
+      currentJobId = null;
+      clearTimeout(pollTimer);
+      const card = document.getElementById('fileCard');
+      const zone = document.getElementById('uploadZone');
+      if (card) card.classList.remove('show');
+      if (zone) zone.style.display = 'flex';
+      document.getElementById('fileActions').style.display = 'none';
+    }
+    await loadHistory();
+  } catch (err) {
+    showToast((err && err.message) || t('toastHistoryDeleteFail'), 'error');
+  }
+}
+
+function deleteSelectedHistory() {
+  deleteHistoryJobs(getSelectedHistoryIds());
+}
+
+// 历史列表：在线阅读 / 删除
+(function bindHistoryListActions() {
+  const list = document.getElementById('historyList');
+  if (!list || list.dataset.actionsBound === '1') return;
+  list.dataset.actionsBound = '1';
+  list.addEventListener('click', (e) => {
+    const readBtn = e.target.closest('.history-read-btn');
+    if (readBtn) {
+      e.preventDefault();
+      openReader(readBtn.dataset.jobId, readBtn.dataset.fileName || '');
+      return;
+    }
+    const delBtn = e.target.closest('.history-del-btn');
+    if (delBtn) {
+      e.preventDefault();
+      deleteHistoryJobs([delBtn.dataset.jobId]);
+    }
+  });
+})();
+
+function showFileError(msg) {
+  showToast(msg, 'error');
+  document.getElementById('progressArea').style.display = 'none';
+}
+
+/** 进度条按步骤映射：翻译中最多到 ~85%，只有 done 才到「已完成」终点 */
+function setProgress(pct, status) {
+  const raw = Math.max(0, Math.min(100, Number(pct) || 0));
+  let width = raw;
+  if (status === 'done') {
+    width = 100;
+  } else if (status === 'uploading') {
+    // 落在「上传中」区段
+    width = Math.min(8 + raw * 0.2, 28);
+  } else if (status === 'translating') {
+    // 后端常报到 95，视觉上停在第 2～3 步之间，不到「已完成」
+    const t = Math.max(0, Math.min(1, raw / 100));
+    width = 32 + t * 53; // 32% .. 85%
+  } else if (status) {
+    width = Math.min(raw, 85);
+  }
+  document.getElementById('progressFill').style.width = width + '%';
+}
+
+function setStep(n) {
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById('step' + i);
+    el.className = 'step' + (i < n ? ' done' : i === n ? ' active' : '');
+    if (i < n) {
+      el.querySelector('.step-circle').innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    } else {
+      el.querySelector('.step-circle').textContent = i;
+    }
+  }
+  const line1 = document.getElementById('stepLine1');
+  const line2 = document.getElementById('stepLine2');
+  if (line1) line1.className = 'step-line' + (n > 1 ? ' done' : '');
+  if (line2) line2.className = 'step-line' + (n > 2 ? ' done' : '');
+}
+
+function removeFile() {
+  clearTimeout(pollTimer);
+  const jobToCancel = currentJobId;
+  currentJobId = null;
+  if (jobToCancel) {
+    fetch(`${API_BASE}/translate/file/cancel/${jobToCancel}`, { method: 'POST' }).catch(() => {});
+  }
+  document.getElementById('fileCard').classList.remove('show');
+  document.getElementById('uploadZone').style.display = 'flex';
+  setProgress(0);
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById('step' + i);
+    el.className = 'step';
+    el.querySelector('.step-circle').textContent = i;
+  }
+  const line1 = document.getElementById('stepLine1');
+  const line2 = document.getElementById('stepLine2');
+  if (line1) line1.className = 'step-line';
+  if (line2) line2.className = 'step-line';
+  document.getElementById('fileActions').style.display = 'none';
+  document.getElementById('progressArea').style.display = 'block';
+  const elapsedLine = document.getElementById('elapsedLine');
+  if (elapsedLine) elapsedLine.classList.remove('show');
+  clearTimingPanel();
+  loadHistory();
+}
+
+function swapFileLangs() {
+  const src = document.getElementById('fileSourceLang');
+  const tgt = document.getElementById('fileTargetLang');
+  if (src.value === 'auto') { showToast(t('toastSwapSelectFirst'), 'error'); return; }
+  const srcOpts = Array.from(src.options).map(o => o.value);
+  const tgtOpts = Array.from(tgt.options).map(o => o.value);
+  if (srcOpts.includes(tgt.value) && tgtOpts.includes(src.value)) {
+    const tmp = src.value;
+    src.value = tgt.value;
+    tgt.value = tmp;
+  }
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+/* ===== TOAST ===== */
+function showToast(msg, type = '') {
+  const wrap = document.getElementById('toastWrap');
+  const t_el = document.createElement('div');
+  t_el.className = 'toast' + (type ? ' ' + type : '');
+  t_el.textContent = msg;
+  wrap.appendChild(t_el);
+  setTimeout(() => {
+    t_el.style.transition = 'opacity 0.3s';
+    t_el.style.opacity = '0';
+    setTimeout(() => t_el.remove(), 320);
+  }, 2800);
+}
+
+/* ===== INIT ===== */
+(function initParaHover() {
+  const main = document.getElementById('resultMain');
+  const overlay = document.getElementById('srcParaOverlay');
+  function onHoverIn(e, selector) {
+    const el = e.target.closest(selector);
+    if (el && el.dataset.idx != null) highlightPair(parseInt(el.dataset.idx, 10));
+  }
+  function onHoverOut(e, selector) {
+    const el = e.target.closest(selector);
+    if (el) clearHighlights();
+  }
+  main.addEventListener('mouseover', e => onHoverIn(e, '.trans-para'));
+  main.addEventListener('mouseout', e => onHoverOut(e, '.trans-para'));
+  overlay.addEventListener('mouseover', e => onHoverIn(e, '.src-para'));
+  overlay.addEventListener('mouseout', e => onHoverOut(e, '.src-para'));
+})();
+
+applyI18N();
+restoreSavedLangs();
+initEngine();
+loadHistory();
+(function initTranslateImagesOpt() {
+  const el = document.getElementById('optTranslateImages');
+  if (!el) return;
+  try {
+    el.checked = localStorage.getItem('optTranslateImages') === '1';
+  } catch (_) {
+    el.checked = false;
+  }
+  el.addEventListener('change', () => {
+    try {
+      localStorage.setItem('optTranslateImages', el.checked ? '1' : '0');
+    } catch (_) {}
+  });
+})();
+</script>
+</body>
+</html>
