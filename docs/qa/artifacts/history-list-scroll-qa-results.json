@@ -1,0 +1,822 @@
+{
+  "base": "http://127.0.0.1:41193",
+  "chrome": "/usr/local/bin/google-chrome",
+  "startedAt": "2026-08-10T07:17:17.051Z",
+  "cases": [
+    {
+      "name": "AC-01 long list scroll to bottom (desktop)",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "itemCount": 20,
+      "status": "Pass",
+      "notes": [
+        "scrollHeight=1512 clientHeight=229 scrollTop=1283"
+      ],
+      "metrics": {
+        "before": {
+          "viewport": {
+            "w": 1280,
+            "h": 900
+          },
+          "htmlOverflow": "hidden",
+          "bodyOverflow": "hidden",
+          "list": {
+            "scrollTop": 0,
+            "scrollHeight": 1512,
+            "clientHeight": 229,
+            "overflowY": "auto",
+            "canScroll": true,
+            "tabindex": "0",
+            "rect": {
+              "top": 579.234375,
+              "bottom": 807.8125,
+              "height": 228.578125
+            }
+          },
+          "panel": {
+            "overflowY": "hidden",
+            "scrollTop": 0,
+            "scrollHeight": 728,
+            "clientHeight": 728,
+            "canScroll": false
+          },
+          "toolbar": {
+            "display": "flex",
+            "rect": {
+              "top": 543.234375,
+              "bottom": 569.234375,
+              "height": 26
+            },
+            "inViewport": true
+          },
+          "header": {
+            "top": 543.234375,
+            "bottom": 569.234375,
+            "height": 26,
+            "position": "static"
+          },
+          "itemCount": 20,
+          "lastItem": {
+            "id": "job-020",
+            "fullyInListViewport": false,
+            "atListScrollEnd": false,
+            "bottomVisible": false,
+            "rect": {
+              "top": 2022.9375,
+              "bottom": 2090.921875,
+              "height": 67.984375
+            },
+            "tallerThanList": false
+          },
+          "emptyVisible": false
+        },
+        "after": {
+          "viewport": {
+            "w": 1280,
+            "h": 900
+          },
+          "htmlOverflow": "hidden",
+          "bodyOverflow": "hidden",
+          "list": {
+            "scrollTop": 1283,
+            "scrollHeight": 1512,
+            "clientHeight": 229,
+            "overflowY": "auto",
+            "canScroll": true,
+            "tabindex": "0",
+            "rect": {
+              "top": 579.234375,
+              "bottom": 807.8125,
+              "height": 228.578125
+            }
+          },
+          "panel": {
+            "overflowY": "hidden",
+            "scrollTop": 0,
+            "scrollHeight": 728,
+            "clientHeight": 728,
+            "canScroll": false
+          },
+          "toolbar": {
+            "display": "flex",
+            "rect": {
+              "top": 543.234375,
+              "bottom": 569.234375,
+              "height": 26
+            },
+            "inViewport": true
+          },
+          "header": {
+            "top": 543.234375,
+            "bottom": 569.234375,
+            "height": 26,
+            "position": "static"
+          },
+          "itemCount": 20,
+          "lastItem": {
+            "id": "job-020",
+            "fullyInListViewport": true,
+            "atListScrollEnd": true,
+            "bottomVisible": true,
+            "rect": {
+              "top": 739.9375,
+              "bottom": 807.921875,
+              "height": 67.984375
+            },
+            "tallerThanList": false
+          },
+          "emptyVisible": false
+        }
+      },
+      "screenshots": [
+        "/workspace/docs/qa/artifacts/ac01-before-scroll.png",
+        "/workspace/docs/qa/artifacts/ac01-after-scroll.png"
+      ]
+    },
+    {
+      "name": "AC-02 toolbar outside scroll / still usable",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "itemCount": 20,
+      "status": "Pass",
+      "notes": [
+        "select-all worked while list scrolled to bottom"
+      ],
+      "metrics": {
+        "viewport": {
+          "w": 1280,
+          "h": 900
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "list": {
+          "scrollTop": 1283,
+          "scrollHeight": 1512,
+          "clientHeight": 229,
+          "overflowY": "auto",
+          "canScroll": true,
+          "tabindex": "0",
+          "rect": {
+            "top": 579.234375,
+            "bottom": 807.8125,
+            "height": 228.578125
+          }
+        },
+        "panel": {
+          "overflowY": "hidden",
+          "scrollTop": 0,
+          "scrollHeight": 728,
+          "clientHeight": 728,
+          "canScroll": false
+        },
+        "toolbar": {
+          "display": "flex",
+          "rect": {
+            "top": 543.234375,
+            "bottom": 569.234375,
+            "height": 26
+          },
+          "inViewport": true
+        },
+        "header": {
+          "top": 543.234375,
+          "bottom": 569.234375,
+          "height": 26,
+          "position": "static"
+        },
+        "itemCount": 20,
+        "lastItem": {
+          "id": "job-020",
+          "fullyInListViewport": true,
+          "atListScrollEnd": true,
+          "bottomVisible": true,
+          "rect": {
+            "top": 739.9375,
+            "bottom": 807.921875,
+            "height": 67.984375
+          },
+          "tallerThanList": false
+        },
+        "emptyVisible": false
+      },
+      "screenshots": [
+        "/workspace/docs/qa/artifacts/ac02-toolbar.png"
+      ]
+    },
+    {
+      "name": "AC-03 empty state",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "itemCount": 0,
+      "status": "Pass",
+      "notes": [],
+      "metrics": {
+        "viewport": {
+          "w": 1280,
+          "h": 900
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "list": {
+          "scrollTop": 0,
+          "scrollHeight": 232,
+          "clientHeight": 232,
+          "overflowY": "auto",
+          "canScroll": false,
+          "tabindex": "0",
+          "rect": {
+            "top": 575.625,
+            "bottom": 807.8125,
+            "height": 232.1875
+          }
+        },
+        "panel": {
+          "overflowY": "hidden",
+          "scrollTop": 0,
+          "scrollHeight": 728,
+          "clientHeight": 728,
+          "canScroll": false
+        },
+        "toolbar": {
+          "display": "none",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "height": 0
+          },
+          "inViewport": false
+        },
+        "header": {
+          "top": 543.234375,
+          "bottom": 565.625,
+          "height": 22.390625,
+          "position": "static"
+        },
+        "itemCount": 0,
+        "lastItem": null,
+        "emptyVisible": true
+      },
+      "screenshots": [
+        "/workspace/docs/qa/artifacts/ac03-empty.png"
+      ]
+    },
+    {
+      "name": "AC-03 short list (2 items)",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "itemCount": 2,
+      "status": "Pass",
+      "notes": [
+        "clientHeight=229 scrollHeight=229 (flex leftover height OK if not scrollable)"
+      ],
+      "metrics": {
+        "viewport": {
+          "w": 1280,
+          "h": 900
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "list": {
+          "scrollTop": 0,
+          "scrollHeight": 229,
+          "clientHeight": 229,
+          "overflowY": "auto",
+          "canScroll": false,
+          "tabindex": "0",
+          "rect": {
+            "top": 579.234375,
+            "bottom": 807.8125,
+            "height": 228.578125
+          }
+        },
+        "panel": {
+          "overflowY": "hidden",
+          "scrollTop": 0,
+          "scrollHeight": 728,
+          "clientHeight": 728,
+          "canScroll": false
+        },
+        "toolbar": {
+          "display": "flex",
+          "rect": {
+            "top": 543.234375,
+            "bottom": 569.234375,
+            "height": 26
+          },
+          "inViewport": true
+        },
+        "header": {
+          "top": 543.234375,
+          "bottom": 569.234375,
+          "height": 26,
+          "position": "static"
+        },
+        "itemCount": 2,
+        "lastItem": {
+          "id": "job-002",
+          "fullyInListViewport": true,
+          "atListScrollEnd": true,
+          "bottomVisible": true,
+          "rect": {
+            "top": 655.21875,
+            "bottom": 723.203125,
+            "height": 67.984375
+          },
+          "tallerThanList": false
+        },
+        "emptyVisible": false
+      },
+      "screenshots": [
+        "/workspace/docs/qa/artifacts/ac03-short.png"
+      ]
+    },
+    {
+      "name": "AC-04 select/delete UI (API mocked/Blocked)",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "itemCount": 12,
+      "status": "Pass",
+      "notes": [
+        "delete confirm dialog shown; real API persistence Blocked (no backend)"
+      ],
+      "metrics": {
+        "viewport": {
+          "w": 1280,
+          "h": 900
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "list": {
+          "scrollTop": 675,
+          "scrollHeight": 904,
+          "clientHeight": 229,
+          "overflowY": "auto",
+          "canScroll": true,
+          "tabindex": "0",
+          "rect": {
+            "top": 579.234375,
+            "bottom": 807.8125,
+            "height": 228.578125
+          }
+        },
+        "panel": {
+          "overflowY": "hidden",
+          "scrollTop": 0,
+          "scrollHeight": 728,
+          "clientHeight": 728,
+          "canScroll": false
+        },
+        "toolbar": {
+          "display": "flex",
+          "rect": {
+            "top": 543.234375,
+            "bottom": 569.234375,
+            "height": 26
+          },
+          "inViewport": true
+        },
+        "header": {
+          "top": 543.234375,
+          "bottom": 569.234375,
+          "height": 26,
+          "position": "static"
+        },
+        "itemCount": 12,
+        "lastItem": {
+          "id": "job-012",
+          "fullyInListViewport": true,
+          "atListScrollEnd": true,
+          "bottomVisible": true,
+          "rect": {
+            "top": 740.0625,
+            "bottom": 808.046875,
+            "height": 67.984375
+          },
+          "tallerThanList": false
+        },
+        "emptyVisible": false
+      },
+      "screenshots": [
+        "/workspace/docs/qa/artifacts/ac04-delete-dialog-path.png"
+      ],
+      "backend": "Blocked"
+    },
+    {
+      "name": "AC-05 download/reader buttons (backend Blocked)",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "itemCount": 15,
+      "status": "Pass",
+      "notes": [
+        "UI buttons present after scroll; actual download/reader Blocked (no backend)"
+      ],
+      "metrics": {
+        "hasOut": true,
+        "hasSrc": true,
+        "hasRead": true,
+        "hasDel": true,
+        "inList": true
+      },
+      "screenshots": [
+        "/workspace/docs/qa/artifacts/ac05-actions.png"
+      ],
+      "backend": "Blocked"
+    },
+    {
+      "name": "AC-06 narrow 375x700 (A+B media)",
+      "viewport": {
+        "width": 375,
+        "height": 700
+      },
+      "itemCount": 18,
+      "status": "Pass",
+      "notes": [
+        "panel.overflowY=auto listH=282 itemH=221.484375 canScrollList=true canScrollPanel=true"
+      ],
+      "metrics": {
+        "before": {
+          "viewport": {
+            "w": 375,
+            "h": 700
+          },
+          "htmlOverflow": "hidden",
+          "bodyOverflow": "hidden",
+          "list": {
+            "scrollTop": 0,
+            "scrollHeight": 3585,
+            "clientHeight": 282,
+            "overflowY": "auto",
+            "canScroll": true,
+            "tabindex": "0",
+            "rect": {
+              "top": 640.671875,
+              "bottom": 922.671875,
+              "height": 282
+            }
+          },
+          "panel": {
+            "overflowY": "auto",
+            "scrollTop": 0,
+            "scrollHeight": 851,
+            "clientHeight": 544,
+            "canScroll": true
+          },
+          "toolbar": {
+            "display": "flex",
+            "rect": {
+              "top": 604.671875,
+              "bottom": 630.671875,
+              "height": 26
+            },
+            "inViewport": true
+          },
+          "header": {
+            "top": 602.671875,
+            "bottom": 630.671875,
+            "height": 28,
+            "position": "sticky"
+          },
+          "itemCount": 18,
+          "lastItem": {
+            "id": "job-018",
+            "fullyInListViewport": false,
+            "atListScrollEnd": false,
+            "bottomVisible": false,
+            "rect": {
+              "top": 4004.65625,
+              "bottom": 4226.140625,
+              "height": 221.484375
+            },
+            "tallerThanList": false
+          },
+          "emptyVisible": false
+        },
+        "after": {
+          "viewport": {
+            "w": 375,
+            "h": 700
+          },
+          "htmlOverflow": "hidden",
+          "bodyOverflow": "hidden",
+          "list": {
+            "scrollTop": 3303,
+            "scrollHeight": 3585,
+            "clientHeight": 282,
+            "overflowY": "auto",
+            "canScroll": true,
+            "tabindex": "0",
+            "rect": {
+              "top": 333.671875,
+              "bottom": 615.671875,
+              "height": 282
+            }
+          },
+          "panel": {
+            "overflowY": "auto",
+            "scrollTop": 307,
+            "scrollHeight": 851,
+            "clientHeight": 544,
+            "canScroll": true
+          },
+          "toolbar": {
+            "display": "flex",
+            "rect": {
+              "top": 297.671875,
+              "bottom": 323.671875,
+              "height": 26
+            },
+            "inViewport": true
+          },
+          "header": {
+            "top": 295.671875,
+            "bottom": 323.671875,
+            "height": 28,
+            "position": "sticky"
+          },
+          "itemCount": 18,
+          "lastItem": {
+            "id": "job-018",
+            "fullyInListViewport": true,
+            "atListScrollEnd": true,
+            "bottomVisible": true,
+            "rect": {
+              "top": 394.65625,
+              "bottom": 616.140625,
+              "height": 221.484375
+            },
+            "tallerThanList": false
+          },
+          "emptyVisible": false
+        }
+      },
+      "screenshots": [
+        "/workspace/docs/qa/artifacts/ac06-narrow-before.png",
+        "/workspace/docs/qa/artifacts/ac06-narrow-after.png"
+      ]
+    },
+    {
+      "name": "Layout scheme A only at height 900",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "itemCount": 15,
+      "status": "Pass",
+      "notes": [],
+      "metrics": {
+        "viewport": {
+          "w": 1280,
+          "h": 900
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "list": {
+          "scrollTop": 0,
+          "scrollHeight": 1132,
+          "clientHeight": 229,
+          "overflowY": "auto",
+          "canScroll": true,
+          "tabindex": "0",
+          "rect": {
+            "top": 579.234375,
+            "bottom": 807.8125,
+            "height": 228.578125
+          }
+        },
+        "panel": {
+          "overflowY": "hidden",
+          "scrollTop": 0,
+          "scrollHeight": 728,
+          "clientHeight": 728,
+          "canScroll": false
+        },
+        "toolbar": {
+          "display": "flex",
+          "rect": {
+            "top": 543.234375,
+            "bottom": 569.234375,
+            "height": 26
+          },
+          "inViewport": true
+        },
+        "header": {
+          "top": 543.234375,
+          "bottom": 569.234375,
+          "height": 26,
+          "position": "static"
+        },
+        "itemCount": 15,
+        "lastItem": {
+          "id": "job-015",
+          "fullyInListViewport": false,
+          "atListScrollEnd": false,
+          "bottomVisible": false,
+          "rect": {
+            "top": 1643.015625,
+            "bottom": 1711,
+            "height": 67.984375
+          },
+          "tallerThanList": false
+        },
+        "emptyVisible": false
+      },
+      "screenshots": []
+    },
+    {
+      "name": "NFR-07 text tab + body overflow isolation",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "itemCount": 10,
+      "status": "Pass",
+      "notes": [
+        "reader overlay present display=none"
+      ],
+      "metrics": {
+        "textMetrics": {
+          "textActive": true,
+          "htmlOverflow": "hidden",
+          "bodyOverflow": "hidden",
+          "outputOverflow": "auto",
+          "pageScrollable": false
+        },
+        "after": {
+          "htmlOverflow": "hidden",
+          "bodyOverflow": "hidden",
+          "textActive": true
+        },
+        "reader": {
+          "exists": true,
+          "display": "none"
+        }
+      },
+      "screenshots": [
+        "/workspace/docs/qa/artifacts/nfr07-text-tab.png"
+      ]
+    },
+    {
+      "name": "NFR-04 keyboard scroll on focused list",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "itemCount": 20,
+      "status": "Pass",
+      "notes": [
+        "scrollTop 0 → 419"
+      ],
+      "metrics": {
+        "beforeScrollTop": 0,
+        "after": {
+          "viewport": {
+            "w": 1280,
+            "h": 900
+          },
+          "htmlOverflow": "hidden",
+          "bodyOverflow": "hidden",
+          "list": {
+            "scrollTop": 419,
+            "scrollHeight": 1512,
+            "clientHeight": 229,
+            "overflowY": "auto",
+            "canScroll": true,
+            "tabindex": "0",
+            "rect": {
+              "top": 579.234375,
+              "bottom": 807.8125,
+              "height": 228.578125
+            }
+          },
+          "panel": {
+            "overflowY": "hidden",
+            "scrollTop": 0,
+            "scrollHeight": 728,
+            "clientHeight": 728,
+            "canScroll": false
+          },
+          "toolbar": {
+            "display": "flex",
+            "rect": {
+              "top": 543.234375,
+              "bottom": 569.234375,
+              "height": 26
+            },
+            "inViewport": true
+          },
+          "header": {
+            "top": 543.234375,
+            "bottom": 569.234375,
+            "height": 26,
+            "position": "static"
+          },
+          "itemCount": 20,
+          "lastItem": {
+            "id": "job-020",
+            "fullyInListViewport": false,
+            "atListScrollEnd": false,
+            "bottomVisible": false,
+            "rect": {
+              "top": 1603.9375,
+              "bottom": 1671.921875,
+              "height": 67.984375
+            },
+            "tallerThanList": false
+          },
+          "emptyVisible": false
+        }
+      },
+      "screenshots": [
+        "/workspace/docs/qa/artifacts/nfr04-keyboard.png"
+      ]
+    },
+    {
+      "name": "AC-06 width 768 x height 900",
+      "viewport": {
+        "width": 768,
+        "height": 900
+      },
+      "itemCount": 16,
+      "status": "Pass",
+      "notes": [],
+      "metrics": {
+        "viewport": {
+          "w": 768,
+          "h": 900
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "list": {
+          "scrollTop": 960,
+          "scrollHeight": 1208,
+          "clientHeight": 248,
+          "overflowY": "auto",
+          "canScroll": true,
+          "tabindex": "0",
+          "rect": {
+            "top": 568.03125,
+            "bottom": 815.8125,
+            "height": 247.78125
+          }
+        },
+        "panel": {
+          "overflowY": "hidden",
+          "scrollTop": 0,
+          "scrollHeight": 744,
+          "clientHeight": 744,
+          "canScroll": false
+        },
+        "toolbar": {
+          "display": "flex",
+          "rect": {
+            "top": 532.03125,
+            "bottom": 558.03125,
+            "height": 26
+          },
+          "inViewport": true
+        },
+        "header": {
+          "top": 532.03125,
+          "bottom": 558.03125,
+          "height": 26,
+          "position": "static"
+        },
+        "itemCount": 16,
+        "lastItem": {
+          "id": "job-016",
+          "fullyInListViewport": true,
+          "atListScrollEnd": true,
+          "bottomVisible": true,
+          "rect": {
+            "top": 747.796875,
+            "bottom": 815.78125,
+            "height": 67.984375
+          },
+          "tallerThanList": false
+        },
+        "emptyVisible": false
+      },
+      "screenshots": [
+        "/workspace/docs/qa/artifacts/ac06-768.png"
+      ]
+    }
+  ],
+  "finishedAt": "2026-08-10T07:17:20.374Z",
+  "summary": {
+    "pass": 11,
+    "fail": 0,
+    "blocked": 2
+  }
+}

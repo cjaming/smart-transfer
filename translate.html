@@ -604,6 +604,17 @@
   }
 
   /* ===== FILE PANEL ===== */
+  /* Scheme A: keep page overflow:hidden; scroll only inside #historyList */
+  #panel-file.panel.active {
+    overflow: hidden;
+  }
+  #panel-file > .lang-bar,
+  #panel-file > .file-opt-row,
+  #panel-file > .upload-zone,
+  #panel-file > .file-card {
+    flex-shrink: 0;
+  }
+
   .upload-zone {
     border: 2px dashed var(--border-hover);
     border-radius: 16px;
@@ -1036,6 +1047,10 @@
   .history-panel {
     margin-top: 28px;
     text-align: left;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
   .history-header {
     display: flex;
@@ -1043,6 +1058,7 @@
     gap: 12px;
     margin-bottom: 10px;
     flex-wrap: wrap;
+    flex-shrink: 0;
   }
   .history-title {
     font-size: 14px;
@@ -1090,6 +1106,40 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .history-list:focus {
+    outline: none;
+  }
+  .history-list:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* Scheme B: short viewports — panel scrolls so history keeps usable min-height.
+     Narrow screens wrap .history-actions (~220px+/item); 240px panel left only ~200px
+     for #historyList, so last row could not fully fit — bump floor for AC-06. */
+  @media (max-height: 820px) {
+    #panel-file.panel.active {
+      overflow-y: auto;
+    }
+    .history-panel {
+      min-height: min(52vh, 320px);
+    }
+    #panel-file .history-list {
+      min-height: 240px;
+    }
+    #panel-file .history-header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--bg);
+      padding-top: 2px;
+    }
   }
   .history-item {
     display: flex;
@@ -1539,7 +1589,7 @@
           </button>
         </div>
       </div>
-      <div class="history-list" id="historyList">
+      <div class="history-list" id="historyList" tabindex="0">
         <div class="history-empty" data-i18n="historyEmpty">暂无记录</div>
       </div>
     </div>
