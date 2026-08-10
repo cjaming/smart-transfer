@@ -1,0 +1,11 @@
+{
+  "name": "smart-transfer",
+  "private": true,
+  "description": "优译 · AI智能翻译",
+  "scripts": {
+    "qa:history-scroll": "node docs/qa/scripts/history-list-scroll-qa.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.5.0"
+  }
+}

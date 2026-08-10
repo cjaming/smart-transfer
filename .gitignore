@@ -25,6 +25,7 @@ p0_babeldoc_verify/.warmup_done
 # 测试与压测产物
 tests/test_files/output/
 bench_report_hymt.html
+node_modules/
 
 # OS / IDE
 .DS_Store

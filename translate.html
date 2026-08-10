@@ -1120,13 +1120,18 @@
     outline-offset: 2px;
   }
 
-  /* Scheme B: short viewports — panel scrolls so history keeps usable min-height */
+  /* Scheme B: short viewports — panel scrolls so history keeps usable min-height.
+     Narrow screens wrap .history-actions (~220px+/item); 240px panel left only ~200px
+     for #historyList, so last row could not fully fit — bump floor for AC-06. */
   @media (max-height: 820px) {
     #panel-file.panel.active {
       overflow-y: auto;
     }
     .history-panel {
-      min-height: min(40vh, 240px);
+      min-height: min(52vh, 320px);
+    }
+    #panel-file .history-list {
+      min-height: 240px;
     }
     #panel-file .history-header {
       position: sticky;
