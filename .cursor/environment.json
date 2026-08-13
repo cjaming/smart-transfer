@@ -1,0 +1,21 @@
+{
+  "install": "bash .cursor/install.sh",
+  "start": "bash .cursor/start.sh",
+  "ports": [
+    {
+      "name": "Flask API",
+      "port": 5000
+    },
+    {
+      "name": "Frontend",
+      "port": 8080
+    }
+  ],
+  "terminals": [
+    {
+      "name": "frontend",
+      "command": "python3 -m http.server 8080 --bind 0.0.0.0",
+      "description": "Serves translate.html on port 8080. The Flask API on port 5000 is started by the environment start command."
+    }
+  ]
+}
